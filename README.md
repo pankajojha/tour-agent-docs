@@ -38,7 +38,7 @@ This README governs:
 - UI: `tour-planner-ui`
 - Core API services and DB access: `tour-agent/services`
 - Agentic AI gateway/runtime services: `tour-planner-ai/tourplannerai-api`
-- Primary schema baseline: `tour-agent/infrastructure/database/migrations/V001__initial_schema.sql`
+- Primary schema baseline: `tour-agent-infra/infrastructure/database/migrations/V001__initial_schema.sql`
 
 ## Authoritative Flow
 
@@ -178,7 +178,7 @@ This applies to user-managed collaborative sections and to service-mediated AI o
 
 Current baseline file:
 
-- `tour-agent/infrastructure/database/migrations/V001__initial_schema.sql`
+- `tour-agent-infra/infrastructure/database/migrations/V001__initial_schema.sql`
 
 This baseline does not yet include AI-run tables. Future migrations should introduce entities for:
 

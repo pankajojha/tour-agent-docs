@@ -35,7 +35,7 @@ UI (personalized limits banner + compliant-first ordering)
 
 ### 1.1 Policy Data Model (V003 Migration)
 
-Add to `tour-agent/infrastructure/database/migrations/V003__policy_engine.sql`:
+Add to `tour-agent-infra/infrastructure/database/migrations/V003__policy_engine.sql`:
 
 ```sql
 -- Policy owner scope
@@ -326,13 +326,13 @@ WHERE requested_at >= now() - interval '30 days';
 
 | Component | Location |
 |-----------|----------|
-| DB schema | `tour-agent/infrastructure/database/migrations/V003__policy_engine.sql` |
+| DB schema | `tour-agent-infra/infrastructure/database/migrations/V003__policy_engine.sql` |
 | Policy evaluate service | `tour-agent/services/policy/` |
 | Agent policy integration | `tour-planner-ai/tourplannerai-api/src/agents/` (hotel, flight, car, budget) |
 | Policy limits endpoint | `tour-agent/services/policy/limits.go` |
 | Personalized limits UI | `tour-planner-ui/src/planning/` |
 | Feature flags config | `tour-agent/services/config/feature_flags.json` |
-| Audit queries | `tour-agent/infrastructure/database/` |
+| Audit queries | `tour-agent-infra/infrastructure/database/` |
 
 ---
 

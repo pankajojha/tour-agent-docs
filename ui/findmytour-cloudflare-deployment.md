@@ -21,7 +21,7 @@ Do not use Terraform to create the custom-domain DNS records for a Pages deploym
 
 The deployment scaffold lives here:
 
-- `tour-agent/findmytour-tf/`
+- `tour-agent-infra/findmytour-tf/`
 
 This folder contains:
 
@@ -56,7 +56,7 @@ This is the standard minimum for Pages deployment and optional DNS management.
 From the project root:
 
 ```bash
-cd /opt/tour-planner/tour-agent/findmytour-tf
+cd /opt/tour-planner/tour-agent-infra/findmytour-tf
 export CLOUDFLARE_API_TOKEN="your_valid_cloudflare_token"
 export CLOUDFLARE_PAGES_PROJECT="findmytour-ai"
 bash ./scripts/deploy-pages.sh
@@ -93,10 +93,10 @@ This is the recommended and conflict-free setup.
 
 ## Optional R2 path
 
-If static hosting via R2 is desired instead of Pages, use the optional bucket flow in `tour-agent/findmytour-tf`:
+If static hosting via R2 is desired instead of Pages, use the optional bucket flow in `tour-agent-infra/findmytour-tf`:
 
 ```bash
-cd /opt/tour-planner/tour-agent/findmytour-tf
+cd /opt/tour-planner/tour-agent-infra/findmytour-tf
 export CLOUDFLARE_API_TOKEN="..."
 export CLOUDFLARE_ACCOUNT_ID="..."
 ./scripts/sync-r2.sh
@@ -135,7 +135,7 @@ Before going live:
 For future releases:
 
 ```bash
-cd /opt/tour-planner/tour-agent/findmytour-tf
+cd /opt/tour-planner/tour-agent-infra/findmytour-tf
 export CLOUDFLARE_API_TOKEN="..."
 export CLOUDFLARE_PAGES_PROJECT="findmytour-ai"
 bash ./scripts/deploy-pages.sh
