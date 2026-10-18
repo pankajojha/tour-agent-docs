@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tour Planner Atlas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f6f5f1; --surface:#ffffff; --ink:#1f2a33; --muted:#5f6e7a;
+  --line:#d9d6cc; --accent:#0f7b84; --accent-soft:#e3f0f1;
+  --warn:#bf4a33; --warn-soft:#f7e8e3; --ok:#3d7a4f;
+  --code-bg:#eeece5;
+}
+:root:not([data-theme="light"]){}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f151b; --surface:#171f27; --ink:#e6e4dc; --muted:#94a1ac;
+    --line:#2c3742; --accent:#53c2ca; --accent-soft:#12333a;
+    --warn:#e5795d; --warn-soft:#3a221b; --ok:#7dbb8f;
+    --code-bg:#1e2831;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f151b; --surface:#171f27; --ink:#e6e4dc; --muted:#94a1ac;
+  --line:#2c3742; --accent:#53c2ca; --accent-soft:#12333a;
+  --warn:#e5795d; --warn-soft:#3a221b; --ok:#7dbb8f;
+  --code-bg:#1e2831;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); margin:0;
+  font-family:"Public Sans",system-ui,-apple-system,sans-serif;
+  font-size:15.5px; line-height:1.6;
+}
+.wrap{max-width:960px; margin:0 auto; padding:48px 24px 96px}
+header.hero{margin-bottom:40px}
+.eyebrow{
+  font-family:"IBM Plex Mono",monospace; font-size:12px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--accent); margin:0 0 10px;
+}
+h1{
+  font-family:"Bricolage Grotesque","Public Sans",sans-serif; font-weight:700;
+  font-size:clamp(30px,5vw,44px); line-height:1.08; margin:0 0 14px; text-wrap:balance;
+}
+.lede{color:var(--muted); max-width:66ch; margin:0}
+h2{
+  font-family:"Bricolage Grotesque","Public Sans",sans-serif; font-weight:600;
+  font-size:24px; margin:56px 0 8px; text-wrap:balance;
+}
+h3{font-family:"Bricolage Grotesque","Public Sans",sans-serif; font-weight:600; font-size:17px; margin:28px 0 6px}
+p{max-width:70ch}
+code,.mono{font-family:"IBM Plex Mono",monospace; font-size:.88em}
+code{background:var(--code-bg); padding:1px 5px; border-radius:4px}
+section > p.sec-intro{color:var(--muted); margin-top:0}
+
+.modules{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; margin:20px 0}
+.module{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:14px 16px}
+.module .name{font-family:"IBM Plex Mono",monospace; font-size:13.5px; font-weight:500; color:var(--accent)}
+.module .stack{font-size:12px; color:var(--muted); margin:2px 0 6px}
+.module .role{font-size:14px; margin:0}
+
+figure{margin:24px 0; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:20px 16px 8px; overflow-x:auto}
+.pre{margin:0; font-family:"IBM Plex Mono",monospace; font-size:12.5px; line-height:1.55; white-space:pre; min-width:760px}
+figcaption{font-size:13px; color:var(--muted); padding:10px 6px 8px; max-width:80ch}
+.legend{display:flex; gap:22px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); padding:0 6px 8px}
+.legend span{display:inline-flex; align-items:center; gap:7px}
+.sw{display:inline-block; width:26px; height:0; border-top:2px solid var(--ink)}
+.sw.dash{border-top:2px dashed var(--warn)}
+
+.flows{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; margin:18px 0}
+.flow{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:16px 18px}
+.flow h3{margin:0 0 10px}
+.flow ol{margin:0; padding-left:20px; font-size:14px}
+.flow li{margin:6px 0}
+
+.tablewrap{overflow-x:auto; border:1px solid var(--line); border-radius:8px; background:var(--surface); margin:18px 0}
+table{border-collapse:collapse; width:100%; font-size:13.5px; min-width:720px}
+th{
+  text-align:left; font-family:"IBM Plex Mono",monospace; font-size:11.5px; font-weight:500;
+  text-transform:uppercase; letter-spacing:.08em; color:var(--muted);
+  padding:10px 14px; border-bottom:1px solid var(--line);
+}
+td{padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top}
+tr:last-child td{border-bottom:none}
+td .mono{font-size:12.5px}
+.state{font-size:12px; font-weight:600; white-space:nowrap; padding:2px 8px; border-radius:99px}
+.state.live{background:var(--accent-soft); color:var(--accent)}
+.state.gap{background:var(--warn-soft); color:var(--warn)}
+
+.fix{background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--warn); border-radius:8px; padding:14px 18px; margin:12px 0}
+.fix.minor{border-left-color:var(--muted)}
+.fix .tag{
+  font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.1em; font-weight:500;
+  text-transform:uppercase; color:var(--warn);
+}
+.fix.minor .tag{color:var(--muted)}
+.fix h3{margin:4px 0 6px}
+.fix p{margin:6px 0; font-size:14px}
+.fix .where{font-size:12.5px; color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <p class="eyebrow">exploreragents.com - monorepo architecture - Oct 2026</p>
+  <h1>Tour Planner Atlas</h1>
+  <p class="lede">A flow-first map of the current platform: workspaces, runtime paths, data boundaries, deployment surfaces, and integration guardrails. Updated to current production behavior and active wiring.</p>
+</header>
+
+<section>
+<h2>The six modules</h2>
+<div class="modules">
+  <div class="module"><div class="name">tour-agent</div><div class="stack">Go 1.21 Lambdas</div><p class="role">Core transactional backend: auth, trips, policy, ai-proxy. Source of truth for booking/trip operations.</p></div>
+  <div class="module"><div class="name">tour-agent-infra</div><div class="stack">Terraform + AWS CDK</div><p class="role">Live infra + migration ownership: API Gateway, auth wiring, stack provisioning, schema deployment.</p></div>
+  <div class="module"><div class="name">tour-planner-ai</div><div class="stack">Python 3.11 + AgentCore</div><p class="role">AI orchestrator with privacy guardrails and specialist assistants. Receives requests through approved routes.</p></div>
+  <div class="module"><div class="name">tour-commerce</div><div class="stack">Go 1.21 + CDK</div><p class="role">Cart, checkout, orders, payments. Separate commerce DB; integrates with tour-agent and tour-planner-ai.</p></div>
+  <div class="module"><div class="name">tour-planner-ui</div><div class="stack">React 19 + TypeScript + Vite</div><p class="role">Primary web app at exploreragents.com with auth-gated excursion flow and protected trip workflows.</p></div>
+  <div class="module"><div class="name">tour-planner-cms</div><div class="stack">Strapi (Node.js)</div><p class="role">Excursion content source consumed by UI through same-origin edge proxy path <code>/api/cms/*</code>.</p></div>
+</div>
+</section>
+
+<section>
+<h2>End-to-end architecture</h2>
+<p class="sec-intro">Solid paths are currently active runtime edges; dashed notes are guardrail constraints that must remain in place.</p>
+
+<figure>
+<div class="legend">
+  <span><span class="sw"></span> active HTTP path</span>
+  <span><span class="sw dash"></span> constrained / allowlist / protected behavior</span>
+</div>
+<svg viewBox="0 0 1020 700" role="img" aria-label="System diagram: exploreragents UI reaches Cloudflare Pages Function, which routes to API Gateway and CMS; API Gateway fronts tour-agent services and ai-proxy; ai-proxy forwards to tour-planner-ai; tour-commerce integrates with both tour-agent and tour-planner-ai.">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+    <marker id="arrW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--warn)"/>
+    </marker>
+  </defs>
+  <g font-family="'Public Sans',sans-serif" font-size="12" fill="currentColor">
+
+  <rect x="20" y="160" width="180" height="64" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+  <text x="110" y="186" text-anchor="middle" font-weight="600">exploreragents.com</text>
+  <text x="110" y="204" text-anchor="middle" font-size="10.5" fill="var(--muted)">tour-planner-ui · React/Vite</text>
+
+  <rect x="260" y="160" width="190" height="64" rx="6" fill="none" stroke="currentColor"/>
+  <text x="355" y="186" text-anchor="middle" font-weight="600">/api Pages Function</text>
+  <text x="355" y="204" text-anchor="middle" font-size="10.5" fill="var(--muted)">same-origin proxy routing</text>
+
+  <line x1="200" y1="192" x2="253" y2="192" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="227" y="182" text-anchor="middle" font-size="10" fill="var(--muted)">/api/*</text>
+
+  <rect x="500" y="130" width="170" height="64" rx="6" fill="none" stroke="currentColor"/>
+  <text x="585" y="156" text-anchor="middle" font-weight="600">API Gateway</text>
+  <text x="585" y="174" text-anchor="middle" font-size="10.5" fill="var(--muted)">tour-agent ingress</text>
+
+  <rect x="500" y="250" width="170" height="64" rx="6" fill="none" stroke="var(--accent)"/>
+  <text x="585" y="276" text-anchor="middle" font-weight="600">CMS origin</text>
+  <text x="585" y="294" text-anchor="middle" font-size="10.5" fill="var(--muted)">ea-cms.finddest.com</text>
+
+  <line x1="450" y1="178" x2="493" y2="162" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="468" y="154" text-anchor="middle" font-size="10" fill="var(--muted)">/api/*</text>
+  <line x1="450" y1="206" x2="493" y2="282" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="470" y="236" text-anchor="middle" font-size="10" fill="var(--muted)">/api/cms/*</text>
+
+  <rect x="720" y="20" width="220" height="44" rx="5" fill="none" stroke="currentColor"/>
+  <text x="830" y="46" text-anchor="middle" font-weight="600">Cognito user pool + Hosted UI</text>
+
+  <rect x="740" y="95" width="200" height="140" rx="8" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/>
+  <text x="750" y="115" font-size="11" font-weight="600" fill="var(--muted)" font-family="'IBM Plex Mono',monospace">tour-agent Lambdas</text>
+  <rect x="755" y="126" width="170" height="28" rx="4" fill="var(--surface)" stroke="currentColor"/>
+  <text x="840" y="145" text-anchor="middle" font-size="11">auth</text>
+  <rect x="755" y="160" width="170" height="28" rx="4" fill="var(--surface)" stroke="currentColor"/>
+  <text x="840" y="179" text-anchor="middle" font-size="11">trips</text>
+  <rect x="755" y="194" width="170" height="28" rx="4" fill="var(--surface)" stroke="currentColor"/>
+  <text x="840" y="213" text-anchor="middle" font-size="11">policy</text>
+
+  <line x1="670" y1="162" x2="733" y2="162" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="701" y="152" text-anchor="middle" font-size="10" fill="var(--muted)">/auth /trips /policy</text>
+  <line x1="925" y1="140" x2="960" y2="58" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+
+  <rect x="740" y="250" width="200" height="80" rx="8" fill="none" stroke="currentColor"/>
+  <text x="840" y="274" text-anchor="middle" font-weight="600">ai-proxy (allowlist)</text>
+  <text x="840" y="292" text-anchor="middle" font-size="10.5" fill="var(--muted)">tour-agent security boundary</text>
+
+  <rect x="740" y="370" width="240" height="120" rx="8" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/>
+  <text x="750" y="390" font-size="11" font-weight="600" fill="var(--muted)" font-family="'IBM Plex Mono',monospace">tour-planner-ai</text>
+  <rect x="755" y="402" width="210" height="28" rx="4" fill="var(--surface)" stroke="currentColor"/>
+  <text x="860" y="421" text-anchor="middle" font-size="11">Public API</text>
+  <rect x="755" y="436" width="210" height="28" rx="4" fill="var(--surface)" stroke="currentColor"/>
+  <text x="860" y="455" text-anchor="middle" font-size="11">Orchestrator + privacy guard</text>
+
+  <line x1="840" y1="330" x2="860" y2="395" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="875" y="365" font-size="10" fill="var(--muted)">allowlisted AI routes</text>
+
+  <rect x="160" y="470" width="470" height="150" rx="8" fill="none" stroke="var(--muted)" stroke-dasharray="3 3"/>
+  <text x="172" y="492" font-size="11" font-weight="600" fill="var(--muted)" font-family="'IBM Plex Mono',monospace">tour-commerce</text>
+
+  <rect x="180" y="506" width="90" height="36" rx="5" fill="var(--surface)" stroke="currentColor"/>
+  <text x="225" y="529" text-anchor="middle">cart</text>
+  <rect x="280" y="506" width="100" height="36" rx="5" fill="var(--surface)" stroke="currentColor"/>
+  <text x="330" y="529" text-anchor="middle">checkout</text>
+  <rect x="390" y="506" width="95" height="36" rx="5" fill="var(--surface)" stroke="currentColor"/>
+  <text x="438" y="529" text-anchor="middle">orders</text>
+  <rect x="495" y="506" width="110" height="36" rx="5" fill="var(--surface)" stroke="currentColor"/>
+  <text x="550" y="529" text-anchor="middle">payments</text>
+
+  <line x1="560" y1="506" x2="560" y2="199" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="568" y="360" font-size="10" fill="var(--muted)">booking creation via tour-agent</text>
+
+  <polyline points="610,524 700,524 700,416 733,416" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="705" y="500" font-size="10" fill="var(--muted)">budget / conflict validation</text>
+
+  <line x1="585" y1="250" x2="585" y2="194" stroke="var(--warn)" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrW)"/>
+  <text x="594" y="228" font-size="10" fill="var(--warn)">no direct browser CMS calls</text>
+  </g>
+</svg>
+<figcaption>Restored SVG architecture view: browser traffic remains same-origin through Cloudflare Pages Function routing; API and CMS are separated by path, and ai-proxy remains the strict security boundary into the AI runtime.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2>Two flows, end to end</h2>
+<div class="flows">
+  <div class="flow">
+    <h3>Protected excursions flow</h3>
+    <ol>
+      <li>Top nav can show <code>Excursions</code> to everyone.</li>
+      <li>Route <code>/excursions</code> is auth-protected in frontend routing.</li>
+      <li>Anonymous access redirects to <code>/auth?tab=login&amp;next=%2Fexcursions</code>.</li>
+      <li>After successful login, user is returned to excursions flow.</li>
+      <li>Excursion cards fetch from <code>/api/cms/excursions</code> with pagination, field selection, and active-status filter.</li>
+    </ol>
+  </div>
+  <div class="flow">
+    <h3>Booking and payment flow</h3>
+    <ol>
+      <li>Cart/checkout state is handled in <strong>tour-commerce</strong> services.</li>
+      <li>Checkout validates budget/conflicts using tour-planner-ai endpoint integrations.</li>
+      <li>Checkout creates operational bookings through tour-agent APIs.</li>
+      <li>Orders and payments persist in commerce schema; item linkback references tour-agent booking IDs.</li>
+      <li>Stripe processing is managed via the payments service boundary.</li>
+    </ol>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>Database interactions</h2>
+<p class="sec-intro">Two primary relational ownership domains: agent operations and commerce operations. CMS content is managed separately under Strapi.</p>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Domain</th><th>Primary tables / areas</th><th>Owner</th><th>Access model</th></tr>
+</thead>
+<tbody>
+<tr><td class="mono">Agent operations</td><td>users, sessions, trips, policies, bookings, inventory, prompts</td><td>tour-agent</td><td>API-first from UI/commerce; infra + migrations in tour-agent-infra</td></tr>
+<tr><td class="mono">Commerce operations</td><td>commerce_carts, checkout_sessions, orders, payments, ai_interactions</td><td>tour-commerce</td><td>Service-owned DB; references agent booking IDs via integration key</td></tr>
+<tr><td class="mono">CMS content</td><td>excursions and media metadata</td><td>tour-planner-cms</td><td>Read via same-origin proxy path <code>/api/cms/*</code></td></tr>
+<tr><td class="mono">AI orchestration</td><td>runtime traces + prompt use paths</td><td>tour-planner-ai</td><td>Receives requests through ai-proxy/public API contracts</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section>
+<h2>How it deploys</h2>
+<p class="sec-intro">Deployed platform is split between Cloudflare edge hosting for UI and AWS services for backend runtime layers.</p>
+
+<div class="tablewrap">
+<table>
+<thead><tr><th>Layer</th><th>Build</th><th>Deploy target</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td class="mono">tour-planner-ui</td><td><code>npm run build</code></td><td>Cloudflare Pages project <code>exploreragents</code></td><td><span class="state live">live</span></td></tr>
+<tr><td class="mono">Pages Function proxy</td><td>edge function bundle</td><td>Cloudflare edge routes: <code>/api/*</code>, <code>/api/cms/*</code></td><td><span class="state live">live</span></td></tr>
+<tr><td class="mono">tour-agent services</td><td><code>make build</code> per service</td><td>AWS Lambda + API Gateway</td><td><span class="state live">live</span></td></tr>
+<tr><td class="mono">tour-planner-ai</td><td>python runtime image / infra synth</td><td>AWS AgentCore + public API stack</td><td><span class="state gap">env-wiring dependent</span></td></tr>
+<tr><td class="mono">tour-commerce</td><td>go builds + infra deploy</td><td>AWS Lambda + commerce DB</td><td><span class="state gap">integration-wiring dependent</span></td></tr>
+<tr><td class="mono">tour-planner-cms</td><td><code>npm run build</code></td><td>Strapi runtime</td><td><span class="state live">read path active</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section>
+<h2>What needs to stay fixed</h2>
+
+<div class="fix">
+  <div class="tag">Guardrail</div>
+  <h3>Keep same-origin proxy for browser traffic</h3>
+  <p>Frontend calls should continue through <code>/api/*</code> and <code>/api/cms/*</code>. Direct cross-origin CMS calls caused CORS-driven fallback behavior and stale hardcoded cards.</p>
+  <p class="where">Route logic: <span class="mono">tour-planner-ui/functions/api/[[path]].js</span> and <span class="mono">tour-planner-ui/vite.config.ts</span>.</p>
+</div>
+
+<div class="fix">
+  <div class="tag">Guardrail</div>
+  <h3>Preserve route-level auth protection on excursions</h3>
+  <p>Even if nav visibility changes, access to <code>/excursions</code> should remain protected by session check and redirect with <code>next</code> parameter.</p>
+  <p class="where">Route protection: <span class="mono">tour-planner-ui/src/App.tsx</span>.</p>
+</div>
+
+<div class="fix minor">
+  <div class="tag">Operational</div>
+  <h3>Maintain vendor image rendition normalization</h3>
+  <p>Vendor DAM paths should keep a stable rendition suffix to avoid inconsistent card media sizing and broken thumbnails.</p>
+  <p class="where">Image normalization: <span class="mono">tour-planner-ui/src/excursions/ExcursionsPage.tsx</span>.</p>
+</div>
+
+<div class="fix minor">
+  <div class="tag">Boundary</div>
+  <h3>Keep ai-proxy allowlist strict</h3>
+  <p>No wildcard forwarding. New AI paths should be explicitly reviewed and added as route-level allowlist entries.</p>
+  <p class="where">Allowlist boundary: <span class="mono">tour-agent/services/ai-proxy/handler/main.go</span>.</p>
+</div>
+</section>
+</div>
+</body>
+</html>

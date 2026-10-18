@@ -1,4 +1,6 @@
 .venv/
 *.html
-# architecture-dossier.html is an authored source document, not a generated export
+# Authored HTML source documents — not generated exports, so they are tracked
 !architecture-dossier.html
+!design/tour-planner-atlas.html
+!upgrade/ux-proposal-port-day-simplified.html

@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Port Day, Simplified — Guest UX Proposal</title>
+</head>
+<body>
+<style>
+  :root {
+    --ground: #F2F5F4;
+    --panel: #FFFFFF;
+    --panel-2: #E9EEEC;
+    --ink: #182A2E;
+    --ink-soft: #48605F;
+    --line: #C6D1CF;
+    --accent: #0E7C86;
+    --accent-ink: #0A5A62;
+    --accent-wash: #E0EEEF;
+    --flag: #A85B22;
+    --flag-wash: #F4E8DD;
+    --wf-ground: #EDF1F0;
+    --wf-box: #FFFFFF;
+    --wf-line: #B7C4C2;
+    --code-bg: #E7EDEB;
+  }
+  :root:not([data-theme="light"]) {
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0F1719;
+      --panel: #162124;
+      --panel-2: #1C292C;
+      --ink: #DCE6E4;
+      --ink-soft: #93A8A6;
+      --line: #2C3D40;
+      --accent: #45B8C1;
+      --accent-ink: #6FCBD2;
+      --accent-wash: #12333A;
+      --flag: #D98A50;
+      --flag-wash: #34231A;
+      --wf-ground: #131D20;
+      --wf-box: #1B282B;
+      --wf-line: #3A4E51;
+      --code-bg: #1E2C2F;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ground: #0F1719;
+    --panel: #162124;
+    --panel-2: #1C292C;
+    --ink: #DCE6E4;
+    --ink-soft: #93A8A6;
+    --line: #2C3D40;
+    --accent: #45B8C1;
+    --accent-ink: #6FCBD2;
+    --accent-wash: #12333A;
+    --flag: #D98A50;
+    --flag-wash: #34231A;
+    --wf-ground: #131D20;
+    --wf-box: #1B282B;
+    --wf-line: #3A4E51;
+    --code-bg: #1E2C2F;
+  }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: Charter, 'Bitstream Charter', 'Sitka Text', Georgia, serif;
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    margin: 0;
+  }
+  .shell {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 5rem;
+  }
+  h1, h2, h3, h4, .eyebrow, .wf-title, .btn, .chip {
+    font-family: 'Avenir Next', Avenir, Futura, 'Century Gothic', 'Trebuchet MS', system-ui, sans-serif;
+  }
+  h1, h2, h3 { text-wrap: balance; line-height: 1.15; }
+  h1 { font-size: 2.6rem; font-weight: 700; margin: 0.5rem 0 1rem; letter-spacing: -0.01em; }
+  h2 { font-size: 1.7rem; font-weight: 700; margin: 0 0 0.75rem; }
+  h3 { font-size: 1.15rem; font-weight: 600; margin: 2rem 0 0.5rem; }
+  p { margin: 0 0 1rem; max-width: 68ch; }
+  ul, ol { max-width: 66ch; padding-left: 1.4rem; }
+  li { margin-bottom: 0.45rem; }
+  code {
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+    font-size: 0.85em;
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+  }
+
+  .eyebrow {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    padding: 0.3rem 0.7rem;
+    margin: 0;
+  }
+  .lede { font-size: 1.2rem; color: var(--ink-soft); max-width: 62ch; }
+
+  section.block {
+    border-top: 2px solid var(--line);
+    margin-top: 3.5rem;
+    padding-top: 2rem;
+  }
+  .section-no {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  /* Verdict card */
+  .verdict {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 1.4rem 1.6rem;
+    margin: 2rem 0;
+  }
+  .verdict p { margin-bottom: 0.6rem; }
+  .verdict p:last-child { margin-bottom: 0; }
+
+  /* Audit list */
+  .audit { list-style: none; padding: 0; max-width: none; counter-reset: audit; }
+  .audit > li {
+    counter-increment: audit;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1.1rem 1.3rem 1.1rem 3.6rem;
+    margin-bottom: 0.9rem;
+    position: relative;
+  }
+  .audit > li::before {
+    content: counter(audit, decimal-leading-zero);
+    position: absolute;
+    left: 1.1rem;
+    top: 1.15rem;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--flag);
+  }
+  .audit strong.head {
+    font-family: 'Avenir Next', Avenir, Futura, 'Century Gothic', system-ui, sans-serif;
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+  .audit p { margin: 0.2rem 0 0; color: var(--ink-soft); }
+  .audit .fileref { display: block; margin-top: 0.45rem; font-size: 0.82rem; color: var(--ink-soft); }
+
+  /* Journey diagram */
+  .journey {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: stretch;
+    margin: 1.5rem 0;
+  }
+  .journey .step {
+    flex: 1 1 9.5rem;
+    min-width: 9.5rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.8rem 0.9rem;
+  }
+  .journey .step .n {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    color: var(--accent-ink);
+    letter-spacing: 0.1em;
+  }
+  .journey .step h4 { margin: 0.2rem 0 0.3rem; font-size: 0.98rem; }
+  .journey .step p { font-size: 0.85rem; color: var(--ink-soft); margin: 0; line-height: 1.45; }
+  .journey .step.gate { border-top-color: var(--flag); }
+  .journey .step.gate .n { color: var(--flag); }
+
+  /* Wireframes */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+    margin: 1.4rem 0 2rem;
+  }
+  @media (max-width: 44rem) { .compare { grid-template-columns: 1fr; } }
+  .wf {
+    background: var(--wf-ground);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1rem;
+    font-family: 'Avenir Next', Avenir, system-ui, sans-serif;
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+  .wf-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .wf-title::before {
+    content: "";
+    width: 0.65rem; height: 0.65rem;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .wf.today .wf-title { color: var(--flag); }
+  .wf.today .wf-title::before { background: var(--flag); }
+  .wf.proposed .wf-title { color: var(--accent-ink); }
+  .wf.proposed .wf-title::before { background: var(--accent); }
+  .wf .box {
+    background: var(--wf-box);
+    border: 1px solid var(--wf-line);
+    border-radius: 5px;
+    padding: 0.5rem 0.65rem;
+    margin-bottom: 0.5rem;
+  }
+  .wf .box.dim { color: var(--ink-soft); border-style: dashed; }
+  .wf .row { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+  .wf .row .box { flex: 1 1 auto; margin-bottom: 0; }
+  .chip {
+    display: inline-block;
+    border: 1px solid var(--wf-line);
+    background: var(--wf-box);
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.72rem;
+    margin: 0 0.25rem 0.3rem 0;
+  }
+  .chip.on { border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .chip.locked { border-style: dashed; color: var(--ink-soft); }
+  .btn {
+    display: inline-block;
+    border-radius: 5px;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--wf-line);
+    background: var(--wf-box);
+    margin: 0.1rem 0.3rem 0.1rem 0;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+  .wf.today .btn.primary { background: var(--ink-soft); border-color: var(--ink-soft); }
+  .wf .note { color: var(--ink-soft); font-size: 0.72rem; margin: 0.2rem 0 0.5rem; }
+  .wf .flagline { color: var(--flag); font-size: 0.72rem; margin: 0.15rem 0 0.5rem; }
+  .wf h5 { margin: 0 0 0.2rem; font-size: 0.85rem; font-weight: 700; }
+
+  /* Copy table */
+  .tablewrap { overflow-x: auto; margin: 1.2rem 0 2rem; }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 34rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 0.92rem;
+  }
+  th {
+    font-family: 'Avenir Next', Avenir, system-ui, sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--ink-soft);
+    padding: 0.7rem 0.9rem;
+    border-bottom: 2px solid var(--line);
+  }
+  td {
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  td.old { color: var(--flag); }
+  td.new { color: var(--accent-ink); font-weight: 500; }
+
+  .tag {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 0.7rem;
+    border-radius: 3px;
+    padding: 0.1rem 0.4rem;
+    white-space: nowrap;
+  }
+  .tag.s { background: var(--accent-wash); color: var(--accent-ink); }
+  .tag.m { background: var(--panel-2); color: var(--ink-soft); }
+  .tag.l { background: var(--flag-wash); color: var(--flag); }
+
+  footer.colophon {
+    margin-top: 4rem;
+    padding-top: 1.2rem;
+    border-top: 2px solid var(--line);
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    font-family: 'Avenir Next', Avenir, system-ui, sans-serif;
+  }
+</style>
+
+<div class="shell">
+  <header>
+    <span class="eyebrow">UX Proposal · exploreragents.com</span>
+    <h1>Port Day, Simplified</h1>
+    <p class="lede">
+      A guest lands on the site with one question — <em>“what should I do when my ship stops?”</em> —
+      and today the site answers with seven nav items, two competing planning tools, and developer
+      vocabulary. This proposal reduces the guest experience to one journey with five steps and
+      plain language throughout.
+    </p>
+  </header>
+
+  <div class="verdict">
+    <p><strong>The verdict in three sentences.</strong> The product underneath is good — guest browsing
+    before sign-in already exists, and the excursion cards are clear. The confusion comes from
+    <em>packaging</em>: business-audience pages (Platform, Pricing, Request Demo) share the nav with
+    guest pages, the “Excursions” and “Trip Planning” flows look like two different products, and
+    internal jargon (“Submit Intake Payload”, “Mock”, “Backend payload preview”) leaks onto guest screens.</p>
+    <p>Almost everything proposed here is copy, navigation, and layout work on existing components —
+    not new backend features.</p>
+  </div>
+
+  <!-- ===================================================== -->
+  <section class="block">
+    <span class="section-no">Section 1 — What confuses guests today</span>
+    <h2>The confusion audit</h2>
+    <p>Ranked by how early in the journey a guest hits the problem. Fixing the first four
+    changes most of the experience.</p>
+
+    <ol class="audit">
+      <li>
+        <strong class="head">One nav, two audiences</strong>
+        <p>Home, Platform, Pricing, Privacy, Excursions, Trip Planning, Contact — plus a header CTA
+        that says <em>“Request Demo.”</em> A cruise guest doesn’t request demos; that’s B2B language.
+        Platform and Pricing describe the product to buyers, not to travelers. Guests can’t tell
+        which links are “for them.”</p>
+        <span class="fileref"><code>src/components/Header.tsx</code>, <code>src/components/header/HeaderActions.tsx</code></span>
+      </li>
+      <li>
+        <strong class="head">Two front doors: “Excursions” vs “Trip Planning”</strong>
+        <p>Both sound like the way to plan a port day. One is a browse-and-book flow, the other is a
+        7-tab paste-your-documents workspace. Nothing explains how they relate, and they don’t share
+        state — an excursion picked in one doesn’t appear in the other.</p>
+        <span class="fileref"><code>src/App.tsx</code> routes <code>/excursions</code> and <code>/trip-intake</code></span>
+      </li>
+      <li>
+        <strong class="head">Developer vocabulary on guest screens</strong>
+        <p>“Shore Excursion Purchase Flow (Mock)”, “All data is mocked so you can validate UI and UX
+        first”, “Submit Intake Payload”, “Backend payload preview” with raw JSON, “Request ID:”,
+        “Stripe Test Checkout”, “Switch Identity.” Every one of these tells the guest
+        <em>this isn’t a real product</em> — or means nothing to them at all.</p>
+        <span class="fileref"><code>App.tsx</code> PurchaseFlow hero, <code>TripIntakePage.tsx</code>, <code>TripPlansPage.tsx</code></span>
+      </li>
+      <li>
+        <strong class="head">The Trip Intake page does six jobs at once</strong>
+        <p>Seven paste-text tabs, a contributor identity switcher, upload append/replace modes,
+        a live JSON payload panel, “Reset All”, and the same “Review &amp; Share” button in two places
+        — all on one screen. It’s built for the agent pipeline, not for a person describing a trip.</p>
+        <span class="fileref"><code>src/intake/TripIntakePage.tsx</code> (410 lines, one screen)</span>
+      </li>
+      <li>
+        <strong class="head">Locked stepper steps that bounce guests to login</strong>
+        <p>Guest mode shows “2. Checkout (sign-in required)”, “3. Payment (sign-in required)”,
+        “4. Confirmation (sign-in required)” as clickable chips. Clicking one throws the guest to the
+        login page mid-browse. Steps a guest can’t take shouldn’t be buttons.</p>
+        <span class="fileref"><code>src/App.tsx</code> stepper in <code>PurchaseFlow</code></span>
+      </li>
+      <li>
+        <strong class="head">Auth offers five doors at once</strong>
+        <p>Social buttons (OAuth isn’t implemented server-side yet), then three tabs: Login, Signup,
+        and a passwordless flow labeled “request.” A guest arriving from “Sign In to Continue” has to
+        make an account-strategy decision before they can proceed.</p>
+        <span class="fileref"><code>src/auth/AuthPage.tsx</code>, <code>SocialAuthPanel.tsx</code></span>
+      </li>
+      <li>
+        <strong class="head">The pricing story contradicts itself</strong>
+        <p>The landing page says “Guest Mode $0 / Traveler Account free to start.” Later, mid-flow, a
+        panel announces “Your 2 free trips have been used… $8–$15 / trip.” The first mention of a real
+        price should not be a paywall interruption.</p>
+        <span class="fileref"><code>LandingPage.tsx</code> pricing section vs <code>TripPlansPage.tsx</code></span>
+      </li>
+      <li>
+        <strong class="head">Checkout re-asks what the trip already knows</strong>
+        <p>Checkout asks for cruise line, ship name, and cabin number by hand — data the intake flow
+        collects, and data a signed-in guest has already given. Eight fields plus notes, presented
+        all at once.</p>
+        <span class="fileref"><code>src/excursions/CheckoutPage.tsx</code></span>
+      </li>
+      <li>
+        <strong class="head">The landing page talks about its own design</strong>
+        <p>“Progressive sign-in — authentication appears at the right moment, when intent is highest”
+        is a sentence for a design review, not a traveler. Guests need to see excursions, prices, and
+        ports — the value, not the UX strategy.</p>
+        <span class="fileref"><code>src/pages/LandingPage.tsx</code> platform section</span>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ===================================================== -->
+  <section class="block">
+    <span class="section-no">Section 2 — The proposed shape</span>
+    <h2>One journey, five steps</h2>
+    <p>Everything a guest does maps onto a single path. There is exactly one place to browse,
+    one place their choices collect, and one moment where sign-in appears — inline, at checkout,
+    with the reason stated.</p>
+
+    <div class="journey">
+      <div class="step">
+        <span class="n">STEP 1</span>
+        <h4>Land</h4>
+        <p>One question: “Where does your ship stop?” Port search + date. No pricing grid, no platform pitch.</p>
+      </div>
+      <div class="step">
+        <span class="n">STEP 2</span>
+        <h4>Explore</h4>
+        <p>Excursion cards for that port. Filter by activity chips. “Add to my day” — no account needed.</p>
+      </div>
+      <div class="step">
+        <span class="n">STEP 3</span>
+        <h4>My Day</h4>
+        <p>Picks collect in one plan with a running total and timing check. Optional: add cruise/hotel details here.</p>
+      </div>
+      <div class="step gate">
+        <span class="n">STEP 4 · SIGN-IN</span>
+        <h4>Checkout</h4>
+        <p>“Save your booking — enter your email.” Sign-in is a step inside checkout, not a detour to another page.</p>
+      </div>
+      <div class="step">
+        <span class="n">STEP 5</span>
+        <h4>Port day</h4>
+        <p>Confirmation, tickets, and a shareable day plan. Share with travel companions from here.</p>
+      </div>
+    </div>
+
+    <h3>Navigation shrinks to match</h3>
+    <p>Guest nav: <strong>Explore excursions · My Day · Help</strong>, plus a single <strong>Sign in</strong>
+    button. Platform, Pricing, Privacy, and Request Demo move to the footer (and eventually to a separate
+    <code>/business</code> page for cruise-line and agency buyers). “Trip Planning” stops being a separate
+    destination — its useful parts become step 3 of the one journey.</p>
+  </section>
+
+  <!-- ===================================================== -->
+  <section class="block">
+    <span class="section-no">Section 3 — Screen by screen</span>
+    <h2>Before and after</h2>
+
+    <h3>3.1 Landing page</h3>
+    <div class="compare">
+      <div class="wf today">
+        <div class="wf-title">Today</div>
+        <div class="box">Home · Platform · Pricing · Privacy · Excursions · Trip Planning · Contact <span class="btn">Log In</span> <span class="btn primary">Request Demo</span></div>
+        <div class="box">
+          <h5>Plan a Better Port Day in Under 2 Minutes</h5>
+          <span class="btn primary">Try as Guest</span> <span class="btn">Create Free Account</span>
+        </div>
+        <div class="box dim">Platform — “Designed for clarity, not complexity” · “Progressive sign-in… when intent is highest”</div>
+        <div class="box dim">Pricing — Guest Mode $0 · Traveler Account “free to start”</div>
+        <p class="flagline">Guest must choose between “Try as Guest,” “Create Free Account,” “Excursions,” and “Trip Planning” — four doors before seeing a single tour.</p>
+      </div>
+      <div class="wf proposed">
+        <div class="wf-title">Proposed</div>
+        <div class="box">⚓ Explorer &nbsp;&nbsp; Explore excursions · My Day · Help <span class="btn">Sign in</span></div>
+        <div class="box">
+          <h5>Where does your ship stop?</h5>
+          <div class="row">
+            <div class="box">🔍 Cozumel, Le Havre, Nassau…</div>
+            <div class="box">📅 Port date</div>
+          </div>
+          <span class="btn primary">See excursions</span>
+          <p class="note">No account needed to browse or build your day.</p>
+        </div>
+        <div class="box dim">Popular ports this season → six port cards with photo + “from $79”</div>
+        <p class="note">One question, one action. Business content lives in the footer.</p>
+      </div>
+    </div>
+
+    <h3>3.2 Explore excursions</h3>
+    <div class="compare">
+      <div class="wf today">
+        <div class="wf-title">Today</div>
+        <div class="box dim">“Guest Preview — Browse Shore Excursions Before You Sign Up”</div>
+        <div class="box">
+          <span class="chip on">1. Excursions</span>
+          <span class="chip locked">2. Checkout (sign-in required)</span>
+          <span class="chip locked">3. Payment (sign-in required)</span>
+          <span class="chip locked">4. Confirmation (sign-in required)</span>
+        </div>
+        <div class="box">Search field · Activity dropdown · Start Date · End Date · Clear Filters</div>
+        <div class="box">
+          <h5>Normandy D-Day Beaches</h5>
+          7h · ⭐ 4.8 · $189/traveler
+          <div><span class="btn primary">Sign In to Continue</span></div>
+        </div>
+        <p class="flagline">Card CTA is “Sign In to Continue” — the ask appears before the guest has committed to anything. Locked chips bounce to login.</p>
+      </div>
+      <div class="wf proposed">
+        <div class="wf-title">Proposed</div>
+        <div class="box">
+          <h5>Cozumel · Tue Jun 23 · In port 8:00–17:00</h5>
+          <span class="chip on">All</span><span class="chip">Beach</span><span class="chip">Food</span><span class="chip">Historical</span><span class="chip">Nature</span><span class="chip">Family</span>
+        </div>
+        <div class="box">
+          <h5>Reef Snorkel &amp; Beach Club</h5>
+          5h · ⭐ 4.8 (214) · Fits your port window ✓ · <strong>$89</strong>/person
+          <div><span class="btn primary">Add to my day</span> <span class="btn">Details</span></div>
+        </div>
+        <div class="box">🗓 My Day — 1 excursion · $178 for 2 travelers &nbsp; <span class="btn primary">Review my day</span></div>
+        <p class="note">Port + date replace four filter fields. The only sticky element is the “My Day” bar; sign-in isn’t mentioned until checkout.</p>
+      </div>
+    </div>
+
+    <h3>3.3 Trip details (replaces the Trip Intake workspace)</h3>
+    <div class="compare">
+      <div class="wf today">
+        <div class="wf-title">Today</div>
+        <div class="box dim">“Trip Intake Workspace — Collect Travel Details in One Place”</div>
+        <div class="box">Current contributor: <code>owner@example.com</code> <span class="btn">Switch Identity</span></div>
+        <div class="box">
+          <span class="chip on">Flight Details</span><span class="chip">Cruise Details</span><span class="chip">Hotel Booking</span><span class="chip">Car Booking</span><span class="chip">Excursions</span><span class="chip">Budget</span><span class="chip">Checklist / Notes</span>
+        </div>
+        <div class="box">Paste Flight Details (Plain Text)… · Upload file · append/replace</div>
+        <div class="box dim">Progress 0/7 · <span class="btn primary">Submit Intake Payload</span> · Backend payload preview <code>{"trip_id": …}</code> · <span class="btn">Reset All</span></div>
+        <p class="flagline">Six concerns on one screen. “Submit Intake Payload” is the primary action a traveler is asked to press.</p>
+      </div>
+      <div class="wf proposed">
+        <div class="wf-title">Proposed</div>
+        <div class="box">
+          <h5>Tell us about your trip</h5>
+          <span class="chip on">1 · Your cruise</span><span class="chip">2 · Already booked</span><span class="chip">3 · Preferences</span>
+        </div>
+        <div class="box">
+          Cruise line &amp; ship · Ports and dates
+          <p class="note">📎 Or paste / upload your cruise confirmation — we’ll read it for you.</p>
+        </div>
+        <div class="box dim">Step 2 — “Anything already booked?” Flights, hotel, car — each optional, one card each, skip freely.</div>
+        <div class="box dim">Step 3 — Budget for the trip, activity level, group size.</div>
+        <div class="box"><span class="btn primary">Save my trip</span> <span class="btn">Skip for now</span></div>
+        <p class="note">Same payload underneath — the wizard fills the same intake categories. Contributor identity and JSON preview move behind a “Planning with others?” link and a dev-only flag.</p>
+      </div>
+    </div>
+
+    <h3>3.4 Checkout with inline sign-in</h3>
+    <div class="compare">
+      <div class="wf today">
+        <div class="wf-title">Today</div>
+        <div class="box">Guest clicks “Sign In to Continue” → leaves flow → <code>/auth</code></div>
+        <div class="box">Social buttons (not yet wired) · Tabs: Login / Signup / Request</div>
+        <div class="box dim">…then back to Checkout: 8 fields incl. cruise line, ship, cabin — retyped by hand</div>
+        <p class="flagline">Sign-in is a detour with five options; checkout then re-asks known details.</p>
+      </div>
+      <div class="wf proposed">
+        <div class="wf-title">Proposed</div>
+        <div class="box">
+          <h5>Review my day</h5>
+          Reef Snorkel &amp; Beach Club · 2 travelers · $178 + $14 fees + $11 tax = <strong>$203</strong>
+        </div>
+        <div class="box">
+          <h5>Save your booking</h5>
+          Email address → <span class="btn primary">Continue</span>
+          <p class="note">We’ll email a code — no password needed. Existing accounts get their password prompt here too.</p>
+        </div>
+        <div class="box dim">Traveler names · ship &amp; cabin pre-filled from trip details (editable)</div>
+        <div class="box"><span class="btn primary">Pay $203</span></div>
+        <p class="note">One page, three collapsible sections. Email-first sign-in reuses the existing passwordless Lambda; social buttons return when OAuth is finished server-side.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <section class="block">
+    <span class="section-no">Section 4 — Words guests should see</span>
+    <h2>Copy rules</h2>
+    <p>Language is the cheapest fix in this proposal and removes the most confusion per hour of work.
+    The rule: name things by what the guest is doing, never by what the system is doing.</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Today</th><th>Proposed</th><th>Where</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="old">Submit Intake Payload</td><td class="new">Save my trip</td><td>Trip details</td></tr>
+          <tr><td class="old">Trip Intake Workspace</td><td class="new">Tell us about your trip</td><td>Trip details</td></tr>
+          <tr><td class="old">Shore Excursion Purchase Flow (Mock)</td><td class="new">Plan your port day</td><td>Purchase hero</td></tr>
+          <tr><td class="old">“All data is mocked so you can validate UI and UX first.”</td><td class="new">— (remove; dev-build banner only)</td><td>Purchase hero</td></tr>
+          <tr><td class="old">Backend payload preview + JSON</td><td class="new">— (behind a debug flag)</td><td>Trip details sidebar</td></tr>
+          <tr><td class="old">Sign In to Continue</td><td class="new">Add to my day</td><td>Excursion cards</td></tr>
+          <tr><td class="old">Request Demo (header CTA)</td><td class="new">Sign in (single CTA); “For cruise lines” in footer</td><td>Header</td></tr>
+          <tr><td class="old">Switch Identity</td><td class="new">Planning with someone else? Invite them</td><td>Trip details</td></tr>
+          <tr><td class="old">Payload submitted successfully. Request ID: …</td><td class="new">Trip saved ✓</td><td>Status messages</td></tr>
+          <tr><td class="old">Stripe Test Checkout / Pro Plan + Billing Setup</td><td class="new">One plan card with the real price, shown before work is lost</td><td>Trip plans</td></tr>
+          <tr><td class="old">Checkout (sign-in required)</td><td class="new">— (steps a guest can’t take aren’t rendered as buttons)</td><td>Stepper</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================== -->
+  <section class="block">
+    <span class="section-no">Section 5 — How to build it</span>
+    <h2>Implementation map</h2>
+    <p>Ordered so each phase ships something guests feel, and nothing depends on backend changes
+    until phase 3.</p>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Phase</th><th>Change</th><th>Files</th><th>Effort</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1 · Words &amp; nav</strong></td>
+            <td>Copy rules above; trim nav to Explore / My Day / Help + Sign in; move business links to footer; hide JSON preview and identity switcher behind <code>import.meta.env.DEV</code></td>
+            <td><code>Header.tsx</code>, <code>HeaderActions.tsx</code>, <code>Footer.tsx</code>, <code>App.tsx</code>, <code>TripIntakePage.tsx</code></td>
+            <td><span class="tag s">Small · days</span></td>
+          </tr>
+          <tr>
+            <td><strong>2 · One journey</strong></td>
+            <td>Port-first landing hero; activity chips replace filter dropdowns; remove locked stepper chips; sticky “My Day” bar; “Add to my day” CTA</td>
+            <td><code>LandingPage.tsx</code>, <code>ExcursionsPage.tsx</code>, <code>App.tsx</code> (PurchaseFlow)</td>
+            <td><span class="tag m">Medium · 1–2 wks</span></td>
+          </tr>
+          <tr>
+            <td><strong>3 · Wizard intake</strong></td>
+            <td>Split the 7-tab workspace into the 3-step wizard writing the same <code>IntakeState</code>; share/contributor features move to a “Share” step after saving</td>
+            <td><code>intake/</code> — new wizard components over existing <code>storage.ts</code> / <code>payload.ts</code></td>
+            <td><span class="tag m">Medium · 2 wks</span></td>
+          </tr>
+          <tr>
+            <td><strong>4 · Inline checkout</strong></td>
+            <td>Email-first sign-in embedded in checkout (reuses passwordless Lambdas); pre-fill ship/cabin from trip details; hide social buttons until OAuth callback is implemented server-side</td>
+            <td><code>CheckoutPage.tsx</code>, <code>auth/</code> services, <code>AuthPage.tsx</code></td>
+            <td><span class="tag l">Larger · needs auth touches</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>What deliberately stays</h3>
+    <ul>
+      <li><strong>Guest-before-signup browsing</strong> — already the right call; this proposal leans into it harder.</li>
+      <li><strong>The data-driven trip lifecycle</strong> — UI hints from <code>/trips/ui-hints/{status}</code> keep driving state; the wizard sits on top.</li>
+      <li><strong>The intake payload shape</strong> — the agent pipeline contract doesn’t change; only how humans fill it does.</li>
+      <li><strong>Privacy guardrails</strong> — surface them as one friendly line at upload points (“We remove card numbers and personal details automatically”) instead of a nav item.</li>
+    </ul>
+  </section>
+
+  <footer class="colophon">
+    Prepared from a review of <code>tour-planner-ui</code> (branch <code>aug12</code>) and the deployed
+    exploreragents.com build · August 2026
+  </footer>
+</div>
+
+</body>
+</html>

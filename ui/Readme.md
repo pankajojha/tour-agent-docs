@@ -1,31 +1,40 @@
-Cloudflare credentials removed from this file for security.
+# Frontend deploy notes (Cloudflare Pages)
 
-Use environment variables instead:
-- CLOUDFLARE_API_TOKEN
-- CLOUDFLARE_ZONE_ID
-- CLOUDFLARE_DOMAIN
+Credentials are never stored in this repo. Export them in your shell before deploying:
 
+```bash
+export CLOUDFLARE_API_TOKEN=...   # scoped Pages:Edit token — get from the team secret store
+export CLOUDFLARE_ACCOUNT_ID=...
+```
 
-https://exploreragents.com/?a=bbbb
+Use `wrangler@3` — the deploy host runs Node 20, and wrangler 4 needs Node ≥ 22.
 
-Deploy (token provided via environment only). The live domain exploreragents.com
-is served by the Pages project `exploreragents` — deploying to `tour-planner-ui`
-only updates the tour-planner-ui.pages.dev preview, never the live site.
-Use wrangler@3 (the host's Node 20 cannot run wrangler 4).
+## Which project serves which domain
 
+| Domain | Frontend source | Pages project | Default API upstream (`functions/api/[[path]].js`) |
+|---|---|---|---|
+| findmytour.ai | `find-my-tour-ui/` | `findmytour-ai` (branch `master`) | `lyjuidar2e` (Terraform-managed gateway) unless the `API_ORIGIN` Pages env var overrides it |
+| exploreragents.com (legacy) | `tour-planner-ui/` | `exploreragents` | `5dny4g2ebl` (hand-built gateway) unless `API_ORIGIN` overrides it |
+| tour-planner-ui.pages.dev | `tour-planner-ui/` | `tour-planner-ui` | preview only, never the live site |
+
+Deploying to the wrong project is the most common mistake: a deploy to `tour-planner-ui` never reaches exploreragents.com.
+
+## Deploy
+
+```bash
+# findmytour.ai
+cd /opt/tour-planner/find-my-tour-ui
+npm run build
+npx wrangler@3 pages deploy dist --project-name findmytour-ai --branch master
+
+# exploreragents.com
 cd /opt/tour-planner/tour-planner-ui
 npm run build
 npx wrangler@3 pages deploy dist --project-name exploreragents
+```
 
-Optional: keep the preview project in sync so old bookmarks behave identically:
-npx wrangler@3 pages deploy dist --project-name tour-planner-ui
+## Same-origin API rule
 
-All API calls go same-origin through https://exploreragents.com/api/* — proxied
-to API Gateway by tour-planner-ui/functions/api/[[path]].js (deployed together
-with the site). Never point the UI at a raw *.execute-api.amazonaws.com URL.
+Browser traffic always goes same-origin through `https://<site>/api/*`. The Pages Function in `functions/api/[[path]].js` proxies it to API Gateway, and on exploreragents.com it also proxies `/api/cms/*` and `/api/contact-inquiries` to the Strapi CMS (`CMS_ORIGIN`, default `https://ea-cms.finddest.com`). Never point a UI at a raw `*.execute-api.amazonaws.com` URL.
 
-
-
-export CLOUDFLARE_API_TOKEN="<your-cloudflare-api-token>"
-export CLOUDFLARE_ACCOUNT_ID="d97e9af2b8adb19b96958279658704b4"
-export CLOUDFLARE_ZONE_ID="f7c6cbe93aef9238d2ec4803ad350b6d"
+See [findmytour-cloudflare-deployment.md](findmytour-cloudflare-deployment.md) for the full findmytour.ai setup, and [../architecture/architecture-review-2026-10.md](../architecture/architecture-review-2026-10.md) for the two-gateway consolidation item.
