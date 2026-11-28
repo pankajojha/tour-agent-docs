@@ -1,18 +1,17 @@
-# Tour Planner - B2B Business Model
+# Tour Planner - Corporate Business Model
 
 ## Executive Summary
 
-Tour Planner's B2B model targets corporate event coordinators, travel management companies, group organizers, cruise group operators, and enterprise hospitality partners that need structured travel coordination at scale. The B2B product is built around shareable itineraries, role-based administration, approval workflows, group booking operations, checklist management, and analytics. It includes the same AI planning intelligence used in the consumer product, including the ability to structure travel data entered as free-form text or imported from txt or PDF documents. Coordinators and travelers also receive live schedule updates and more relevant recommendations as each event, departure, and itinerary milestone gets closer. Shared itinerary collaboration now supports category-level owner controls: coordinator-owned source entries remain protected from collaborator edits, while coordinators retain full write access to their own sections even after the trip has been shared with participants. Invited participants can add their own category contributions to the same trip payload for downstream planning and approvals. Product access is authenticated-only for trip planning and purchase flows. Each coordinator or user may use up to 2 free trips over account lifetime and may hold up to 2 open non-consumed trips concurrently. Every trip must have an end date set before it can be activated; flight, cruise, hotel, and car section entries are also validated to fall within the trip's declared date window. Revenue is driven by SaaS subscriptions, coordinator seat licenses, group-trip platform fees, vendor tooling, premium integrations, and enterprise service agreements.
+Tour Planner's Corporate plan targets corporate event coordinators, travel management companies, group organizers, cruise group operators, and enterprise hospitality partners that need structured travel coordination at scale. The product is built around shareable itineraries, role-based administration, approval workflows, group booking operations, checklist management, and analytics. It shares trip-planning capabilities with the Individual plan, including structuring free-form text and imported travel documents. Coordinators and travelers also receive live schedule updates and more relevant recommendations as each event, departure, and itinerary milestone gets closer. Shared itinerary collaboration now supports category-level owner controls: coordinator-owned source entries remain protected from collaborator edits, while coordinators retain full write access to their own sections even after the trip has been shared with participants. Invited participants can add their own category contributions to the same trip payload for downstream planning and approvals. Product access is authenticated-only for trip planning and purchase flows. Each coordinator or user may use up to 2 free trips over account lifetime and may hold up to 2 open non-consumed trips concurrently. Every trip must have an end date set before it can be activated; flight, cruise, hotel, and car section entries are also validated to fall within the trip's declared date window. Revenue is driven by SaaS subscriptions, coordinator seat licenses, group-trip platform fees, vendor tooling, premium integrations, and enterprise service agreements.
 
 Privacy and AI data protection are also part of the B2B positioning. The intended product posture is that raw PII, PCI, and other sensitive booking content are not sent directly to the AI backend. Uploaded or copied itinerary material is intended to be sanitized, obfuscated, or reduced to privacy-safe planning context before any AI-driven structuring, summarization, or recommendation workflow is executed.
 
 ### Relationship to the Overall Platform
 
-The B2B business is the managed-travel and enterprise monetization layer of the overall Tour Planner platform. It uses the same trip, booking, collaboration, and AI infrastructure as the B2C product, but packages it for coordinators and organizations that operate at higher scale and with stricter governance requirements. In practice:
+The Corporate plan is the managed-travel and enterprise offering of Tour Planner. It supports coordinators and organizations that need company-level travel management, governance, and integrations. Planned deployment options include installation on the company's own platform or an independent SaaS service connected to the company's MCP servers and authentication mechanism. Custom SSO integrations with existing company services are part of the planned offering. The Individual plan is separate and runs on Tour Planner's hosted SaaS; social signup is for Individual users only.
 
-- **B2B** monetizes organizations, coordinator teams, and managed travel programs.
-- **B2C** continues to serve direct travelers and self-serve trip organizers.
-- Both models reinforce each other: B2C creates end-user familiarity and demand, while B2B creates higher-value contracts, operational lock-in, and larger booking volumes.
+- Corporate users authenticate through the identity mechanism configured for their company deployment; corporate account enrollment uses the company's approved identity and domain rules.
+- Corporate deployments may share product capabilities with the Individual SaaS plan, but company identity, MCP connectivity, data boundaries, and governance are configured for the Corporate environment.
 
 ---
 
@@ -300,13 +299,13 @@ Planned production guardrails for the AI agent solution include:
 
 ### Roll-Up Assumptions for Combined Company Model
 
-The B2B forecast is intended to roll into a combined company model alongside the B2C forecast. To maintain a clean consolidated model, these assumptions should apply:
+The Corporate forecast is intended to roll into a combined company model alongside the Individual-plan forecast. To maintain a clean consolidated model, these assumptions should apply:
 
-- **B2B revenue includes only managed, coordinator-led, or contracted business** and excludes self-serve consumer bookings.
+- **Corporate revenue includes only managed, coordinator-led, or contracted business** and excludes self-service Individual-plan bookings.
 - **Group booking commissions generated inside B2B-managed programs should be counted in B2B only**, even when the end travelers are individuals.
-- **Implementation and integration revenue is B2B-only** and should not appear in consumer model totals.
+- **Implementation and integration revenue is Corporate-only** and should not appear in Individual-plan totals.
 - **Vendor SaaS revenue should be assigned once** in the consolidated model based on the commercial motion that closes and owns the account.
-- **Managed traveler volume should be tracked separately from B2C user counts** to avoid mixing account-based and consumer metrics.
+- **Managed traveler volume should be tracked separately from Individual-plan user counts** to avoid mixing account-based and self-service metrics.
 - **Shared platform infrastructure and R&D should be modeled centrally** instead of being embedded directly in B2B segment margins.
 
 ---
@@ -414,3 +413,12 @@ The B2B forecast is intended to roll into a combined company model alongside the
 
 *Last Updated: March 30, 2026*  
 *Document Version: 1.0*
+
+---
+
+## Implementation Documentation
+
+This model describes target positioning, planned capabilities, and commercial assumptions; it is not a complete statement of currently implemented behavior. For the source-reviewed implementation and the distinction between active rules, prototypes, schema foundations, and roadmap items, see:
+
+- [Corporate implementation inventory](Corporate-Implementation-Inventory.md)
+- [Corporate business rules and constraints](Corporate-Business-Rules-and-Constraints.md)

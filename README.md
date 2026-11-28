@@ -8,7 +8,7 @@ Docs are grouped into folders by business case:
 
 - `README.md` (this file) — architecture reference, stays at the root
 - `architecture-dossier.html` — authored architecture & delivery dossier (workspace completion survey, system map, gap analysis, roadmap, ops addendum); a standalone HTML source document, not a generated export
-- `business-model/` — `b2b-model.md`, `b2c-model.md`, `proactive-spend-controls-blueprint.md`
+- `business-model/` — `Corporate-Model.md`, `SaaS-Model.md`, `proactive-spend-controls-blueprint.md`
 - `fundraising/` — `executive-summary.md`, `investor-deck-outline.md`, `revenue-model-pitch.md`
 
 ## Viewing These Docs
