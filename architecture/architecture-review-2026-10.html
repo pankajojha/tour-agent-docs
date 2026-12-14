@@ -1,0 +1,407 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tour Planner Architecture Review · Oct 2026</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a single reading column with a sticky section bar; findings sit in severity-striped rows you can filter. Palette and type are inherited from architecture-dossier.html so the two docs read as one set. */
+:root{
+  --bg:#eef1ed; --surface:#fbfcfa; --surface-2:#e3e8e1;
+  --ink:#12242c; --ink-soft:#465a58; --ink-faint:#6f827e;
+  --navy:#1c435f; --teal:#2f7d76; --brass:#9a6a32;
+  --line:#d3d9d0; --line-soft:#e0e5dd;
+  --good:#3f7d54; --warn:#9a6a1c; --crit:#b13f2b; --info:#3b6383;
+  --good-bg:#e7f1e8; --warn-bg:#f6ecd9; --crit-bg:#f7e5e0; --info-bg:#e3ecf3;
+  --font-display: Charter, "Iowan Old Style", "Palatino Linotype", "Noto Serif", Georgia, serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f1a1f; --surface:#16232a; --surface-2:#1d2c34;
+    --ink:#e7ede9; --ink-soft:#a3b3af; --ink-faint:#748a86;
+    --navy:#8fbbdd; --teal:#5fbfb0; --brass:#d3a35f;
+    --line:#2a3941; --line-soft:#223038;
+    --good:#6fbf85; --warn:#e0a94f; --crit:#ec7d66; --info:#8fbbdd;
+    --good-bg:#16281c; --warn-bg:#2b2113; --crit-bg:#2f1a15; --info-bg:#172733;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1a1f; --surface:#16232a; --surface-2:#1d2c34;
+  --ink:#e7ede9; --ink-soft:#a3b3af; --ink-faint:#748a86;
+  --navy:#8fbbdd; --teal:#5fbfb0; --brass:#d3a35f;
+  --line:#2a3941; --line-soft:#223038;
+  --good:#6fbf85; --warn:#e0a94f; --crit:#ec7d66; --info:#8fbbdd;
+  --good-bg:#16281c; --warn-bg:#2b2113; --crit-bg:#2f1a15; --info-bg:#172733;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--navy)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;margin:0;text-wrap:balance}
+p{margin:0;max-width:68ch}
+code{font-family:var(--font-mono);font-size:.84em;background:var(--surface-2);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.eyebrow{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brass)}
+
+/* masthead */
+header.mast{background:var(--surface);border-bottom:1px solid var(--line);padding-block:44px 30px}
+header.mast .wrap{display:grid;gap:12px}
+header.mast h1{font-size:clamp(1.9rem,4vw,2.6rem);line-height:1.15}
+header.mast .sub{color:var(--ink-soft);font-size:1.04rem}
+.meta{display:flex;flex-wrap:wrap;gap:6px 26px;font-family:var(--font-mono);font-size:.8rem;color:var(--ink-faint);margin-top:8px}
+.meta b{color:var(--ink-soft);font-weight:600}
+.tally{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.tally span{display:inline-flex;align-items:baseline;gap:8px;padding:6px 12px;border-radius:6px;font-size:.86rem;font-weight:600}
+.tally b{font-family:var(--font-mono);font-size:1.15rem;font-variant-numeric:tabular-nums}
+
+/* sticky nav */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+nav.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in oklab,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.bar .wrap{display:flex;gap:2px;overflow-x:auto}
+nav.bar a{flex:0 0 auto;padding:12px 14px;font-size:.85rem;font-weight:600;color:var(--ink-soft);text-decoration:none;border-bottom:2px solid transparent}
+nav.bar a:hover{color:var(--ink);border-bottom-color:var(--teal)}
+
+section{padding-block:48px;border-bottom:1px solid var(--line-soft)}
+section .wrap{display:grid;gap:18px}
+section h2{font-size:1.6rem}
+.intro{color:var(--ink-soft)}
+
+/* alert */
+.alert{display:grid;gap:6px;padding:16px 18px;border:1px solid color-mix(in oklab,var(--crit) 40%,var(--line));background:var(--crit-bg);border-radius:6px}
+.alert strong{color:var(--crit)}
+.alert p{color:var(--ink);font-size:.93rem;max-width:none}
+
+/* tables */
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:.89rem}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line-soft)}
+thead th{background:var(--surface-2);font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint)}
+tbody tr:last-child td{border-bottom:none}
+td:first-child{font-weight:600;white-space:nowrap}
+td.then{color:var(--ink-faint)}
+
+/* footprint */
+.foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.foot div{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;display:grid;gap:4px;align-content:start}
+.foot h3{font-family:var(--font-body);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint)}
+.foot p{font-size:.9rem;color:var(--ink-soft)}
+.foot div.missing{border-style:dashed}
+.foot div.missing h3{color:var(--crit)}
+
+/* diagram */
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px;overflow-x:auto}
+.diagram svg{display:block;min-width:760px;width:100%;height:auto}
+.diagram text{font-family:var(--font-body);font-size:12px;fill:var(--ink)}
+.diagram .sm{font-size:10.5px;fill:var(--ink-soft)}
+.diagram .grp{font-size:10px;font-weight:700;letter-spacing:.1em;fill:var(--ink-faint)}
+.diagram .box{fill:var(--surface-2);stroke:var(--line)}
+.diagram .zone{fill:none;stroke:var(--line);stroke-dasharray:3 4}
+.diagram .off{fill:var(--surface);stroke:var(--crit);stroke-dasharray:4 3}
+.diagram .live{stroke:var(--teal);stroke-width:1.6;fill:none}
+.diagram .dead{stroke:var(--crit);stroke-width:1.4;stroke-dasharray:5 4;fill:none}
+.diagram .ah{fill:var(--teal)} .diagram .ahd{fill:var(--crit)}
+.cap{font-size:.82rem;color:var(--ink-faint)}
+
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters button{font:inherit;font-size:.82rem;font-weight:600;padding:6px 12px;border-radius:100px;border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* findings */
+.findings{display:grid;gap:10px}
+.f{display:grid;grid-template-columns:4.2rem 1fr;gap:4px 16px;padding:14px 16px 14px 14px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--sev);border-radius:4px 6px 6px 4px}
+.f.crit{--sev:var(--crit);--sev-bg:var(--crit-bg)}
+.f.high{--sev:var(--warn);--sev-bg:var(--warn-bg)}
+.f.med{--sev:var(--info);--sev-bg:var(--info-bg)}
+.f.doc{--sev:var(--ink-faint);--sev-bg:var(--surface-2)}
+.f .id{grid-row:span 3;font-family:var(--font-mono);font-weight:700;font-size:.95rem;color:var(--sev)}
+.f .id small{display:block;font-family:var(--font-body);font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--ink-faint)}
+.f h3{font-family:var(--font-body);font-size:1rem;font-weight:700}
+.f p{font-size:.9rem;color:var(--ink-soft);max-width:none}
+.f .where{font-family:var(--font-mono);font-size:.76rem;color:var(--ink-faint);overflow-wrap:anywhere}
+.f .fix{font-size:.88rem;color:var(--ink);background:var(--sev-bg);padding:6px 10px;border-radius:4px}
+.f .fix b{color:var(--sev)}
+@media (max-width:520px){.f{grid-template-columns:1fr}.f .id{grid-row:auto}}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;font-weight:700;padding:2px 9px 2px 7px;border-radius:100px;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.open{background:var(--crit-bg);color:var(--crit)}
+.pill.part{background:var(--warn-bg);color:var(--warn)}
+.pill.fixed{background:var(--good-bg);color:var(--good)}
+
+/* roadmap */
+.phases{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--line);gap:1px}
+@media (max-width:860px){.phases{grid-template-columns:1fr}}
+.ph{background:var(--surface);padding:18px;display:grid;gap:8px;align-content:start}
+.ph .bar{height:4px;border-radius:2px}
+.ph:nth-child(1) .bar{background:var(--crit)} .ph:nth-child(2) .bar{background:var(--warn)}
+.ph:nth-child(3) .bar{background:var(--teal)} .ph:nth-child(4) .bar{background:var(--navy)}
+.ph .when{font-size:.76rem;font-weight:700;color:var(--brass)}
+.ph h3{font-family:var(--font-body);font-size:1rem}
+.ph ol{margin:0;padding-left:1.2em;font-size:.87rem;color:var(--ink-soft);display:grid;gap:6px}
+.ph ol span{font-family:var(--font-mono);font-size:.75rem;color:var(--ink-faint)}
+footer{padding-block:28px 56px;font-size:.8rem;color:var(--ink-faint)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+
+<header class="mast">
+  <div class="wrap">
+    <span class="eyebrow">Architecture review</span>
+    <h1>Tour Planner platform, October 2026</h1>
+    <p class="sub">What is deployed today, what changed since the July dossier, and what has to happen before findmytour.ai can plan and book a real shore excursion.</p>
+    <div class="meta">
+      <span><b>Reviewed</b> 18 Oct 2026</span>
+      <span><b>Branch</b> 1016</span>
+      <span><b>Method</b> code, Terraform state, config</span>
+      <span><b>Supersedes</b> dossier gap analysis of 30 Jul 2026</span>
+    </div>
+    <div class="tally" aria-label="Finding counts">
+      <span style="background:var(--crit-bg);color:var(--crit)"><b>5</b> critical</span>
+      <span style="background:var(--warn-bg);color:var(--warn)"><b>6</b> high</span>
+      <span style="background:var(--info-bg);color:var(--info)"><b>8</b> medium</span>
+      <span style="background:var(--surface-2);color:var(--ink-soft)"><b>4</b> doc drift</span>
+    </div>
+  </div>
+</header>
+
+<nav class="bar" aria-label="Sections">
+  <div class="wrap">
+    <a href="#changes">What changed</a>
+    <a href="#map">Live system</a>
+    <a href="#findings">Findings</a>
+    <a href="#recheck">July re-check</a>
+    <a href="#plan">Plan</a>
+  </div>
+</nav>
+
+<main>
+<section id="changes">
+  <div class="wrap">
+    <span class="eyebrow">Since 30 Jul</span>
+    <h2>What changed</h2>
+    <p class="intro">The July dossier is still accurate about how each service works inside. The ground under it moved: the database, the deployed IaC, the number of sites and the number of gateways.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Area</th><th>July</th><th>Today</th></tr></thead>
+        <tbody>
+          <tr><td>Database access</td><td class="then">Each Lambda connects via <code>DATABASE_URL</code> to Aurora</td><td>Every service, including commerce and AI, calls the <code>db-proxy</code> REST service (~10k LOC Go). It runs in Docker on a home-lab host (192.168.1.133), is exposed through a Cloudflare tunnel, and fronts Postgres <code>explorerdb</code>. No database exists in AWS, by design.</td></tr>
+          <tr><td>Database topology</td><td class="then">Two Aurora clusters</td><td>One Postgres. Trip tables in schema <code>tourplanner</code>; commerce tables on the default <code>search_path</code>.</td></tr>
+          <tr><td>Live IaC</td><td class="then">CDK</td><td>Terraform in <code>tour-agent-infra/terraform</code>, local state. CDK is design-only.</td></tr>
+          <tr><td>Frontends</td><td class="then">tour-planner-ui only</td><td><code>find-my-tour-ui</code> → findmytour.ai (primary) and <code>tour-planner-ui</code> → exploreragents.com (legacy).</td></tr>
+          <tr><td>API Gateways</td><td class="then">One, <code>5dny4g2ebl</code></td><td>Two, both named <code>explorer-agent-api</code>: <code>5dny4g2ebl</code> (hand-built) and <code>lyjuidar2e</code> (Terraform). They have diverged.</td></tr>
+          <tr><td>CMS</td><td class="then">Schema only, untracked</td><td>Tracked and deployed at <code>ea-cms.finddest.com</code>. Live use: the exploreragents.com contact form.</td></tr>
+          <tr><td>Migrations</td><td class="then">V001–V004</td><td>V001–V006. V005 allows 2 open trips; V006 adds trip entitlement and the 2-free-trip lifetime cap.</td></tr>
+          <tr><td>Auth</td><td class="then">8 sub-Lambdas</td><td>Adds <code>logout</code>. Production serves most routes from one <code>auth-handler</code> function.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="map">
+  <div class="wrap">
+    <span class="eyebrow">Deployed today</span>
+    <h2>The live system</h2>
+    <p class="intro">From <code>terraform.tfstate</code> (178 managed resources) and each frontend's Pages Function. Red dashed boxes and lines exist in code but are not running.</p>
+    <div class="diagram" role="img" aria-label="Diagram: two Cloudflare Pages sites call two API Gateways; Lambdas reach a home-lab db-proxy and Postgres through a Cloudflare tunnel; the AI runtime and commerce are not deployed.">
+      <svg viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+          <marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ahd" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+        <!-- zones -->
+        <rect class="zone" x="10" y="10" width="230" height="400" rx="8"/><text class="grp" x="24" y="30">CLOUDFLARE</text>
+        <rect class="zone" x="270" y="10" width="360" height="300" rx="8"/><text class="grp" x="284" y="30">AWS US-EAST-1</text>
+        <rect class="zone" x="660" y="10" width="230" height="200" rx="8"/><text class="grp" x="674" y="30">HOME LAB</text>
+        <!-- cloudflare -->
+        <rect class="box" x="30" y="50" width="190" height="52" rx="6"/><text x="44" y="72">findmytour.ai</text><text class="sm" x="44" y="90">find-my-tour-ui · mock tours</text>
+        <rect class="box" x="30" y="130" width="190" height="52" rx="6"/><text x="44" y="152">exploreragents.com</text><text class="sm" x="44" y="170">tour-planner-ui · legacy</text>
+        <rect class="box" x="30" y="330" width="190" height="52" rx="6"/><text x="44" y="352">Tunnel</text><text class="sm" x="44" y="370">db-proxy.exploreragents.com</text>
+        <!-- aws -->
+        <rect class="box" x="290" y="50" width="150" height="52" rx="6"/><text x="304" y="72">API GW lyjuidar2e</text><text class="sm" x="304" y="90">Terraform-managed</text>
+        <rect class="box" x="290" y="130" width="150" height="52" rx="6"/><text x="304" y="152">API GW 5dny4g2ebl</text><text class="sm" x="304" y="170">hand-built</text>
+        <rect class="box" x="470" y="50" width="140" height="40" rx="6"/><text x="484" y="75">auth · Cognito</text>
+        <rect class="box" x="470" y="100" width="140" height="40" rx="6"/><text x="484" y="125">trips · policy</text>
+        <rect class="box" x="470" y="150" width="140" height="52" rx="6"/><text x="484" y="172">ai-proxy</text><text class="sm" x="484" y="190">no upstream URL</text>
+        <rect class="box" x="470" y="230" width="140" height="52" rx="6"/><text x="484" y="252">Bedrock Agent</text><text class="sm" x="484" y="270">deployed, never called</text>
+        <!-- home -->
+        <rect class="box" x="680" y="50" width="190" height="52" rx="6"/><text x="694" y="72">db-proxy (Docker)</text><text class="sm" x="694" y="90">one shared API key</text>
+        <rect class="box" x="680" y="130" width="190" height="52" rx="6"/><text x="694" y="152">Postgres explorerdb</text><text class="sm" x="694" y="170">no replica, no off-box backup</text>
+        <!-- not deployed -->
+        <rect class="off" x="680" y="240" width="190" height="52" rx="6"/><text x="694" y="262">tour-planner-ai</text><text class="sm" x="694" y="280">not deployed · mock tools</text>
+        <rect class="off" x="680" y="320" width="190" height="52" rx="6"/><text x="694" y="342">tour-commerce</text><text class="sm" x="694" y="360">not deployed</text>
+        <rect class="off" x="290" y="330" width="320" height="52" rx="6"/><text x="304" y="352">Excursion / booking service</text><text class="sm" x="304" y="370">does not exist · /v1/* routes have no integration</text>
+        <!-- live edges -->
+        <path class="live" d="M220,76 H288" marker-end="url(#a)"/>
+        <path class="live" d="M220,156 H288" marker-end="url(#a)"/>
+        <path class="live" d="M440,72 H468" marker-end="url(#a)"/>
+        <path class="live" d="M440,80 C455,90 455,115 468,120" marker-end="url(#a)"/>
+        <path class="live" d="M440,88 C455,110 455,165 468,172" marker-end="url(#a)"/>
+        <path class="live" d="M540,140 C540,215 250,300 222,350" marker-end="url(#a)"/>
+        <path class="live" d="M220,345 C450,345 640,90 678,80" marker-end="url(#a)"/>
+        <path class="live" d="M775,102 V128" marker-end="url(#a)"/>
+        <!-- dead edges -->
+        <path class="dead" d="M610,178 C650,190 650,255 678,262" marker-end="url(#d)"/>
+        <path class="dead" d="M125,102 C125,250 300,330 330,330" marker-end="url(#d)"/>
+      </svg>
+    </div>
+    <p class="cap">Teal: live traffic. Red dashed: called in code, but nothing answers. Each site's <code>/api/*</code> Pages Function picks its gateway; the <code>API_ORIGIN</code> env var can override the default shown.</p>
+    <div class="foot">
+      <div><h3>Lambdas (7)</h3><p>auth-handler, auth-oauth-start, auth-oauth-callback, auth-pre-signup, trips-handler, policy-handler, ai-proxy</p></div>
+      <div><h3>Identity</h3><p>Cognito pool, hosted-UI domain, web and mobile clients, Google IdP</p></div>
+      <div><h3>Network</h3><p>VPC, 3 private subnets, 1 NAT gateway, S3 and DynamoDB endpoints</p></div>
+      <div><h3>Other</h3><p>2 S3 buckets, 3 secrets, 13 log groups, 2 alarms on a database that doesn't exist</p></div>
+      <div class="missing"><h3>Not deployed</h3><p>tour-commerce, tour-planner-ai runtime, Redis, CloudFront, any AWS database</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="findings">
+  <div class="wrap">
+    <span class="eyebrow">Ranked by blast radius</span>
+    <h2>Findings</h2>
+    <div class="alert" role="note">
+      <strong>Before anyone pushes tour-agent-docs</strong>
+      <p>A Cloudflare API token is in local commit <code>2e31db5</code> on branch <code>aug12</code> (not pushed). Remove it from history, and rotate the token regardless. This page names where secrets were found; it contains no secret values.</p>
+    </div>
+    <div class="filters" role="group" aria-label="Filter by severity">
+      <button type="button" id="flt-all" data-f="all" aria-pressed="true">All 23</button>
+      <button type="button" id="flt-crit" data-f="crit" aria-pressed="false">Critical 5</button>
+      <button type="button" id="flt-high" data-f="high" aria-pressed="false">High 6</button>
+      <button type="button" id="flt-med" data-f="med" aria-pressed="false">Medium 8</button>
+      <button type="button" id="flt-doc" data-f="doc" aria-pressed="false">Doc drift 4</button>
+    </div>
+
+    <div class="findings" id="list">
+      <article class="f crit"><div class="id">C1<small>Critical</small></div><h3>Secrets in plaintext on disk and in git</h3>
+        <p>Cloudflare token in a docs commit; Postgres password as a default in the tracked root <code>docker-compose.yml</code>; a GitHub personal access token in the <code>tour-agent-infra</code> remote URL; db-proxy client credentials hard-coded as defaults in five Go and Python clients.</p>
+        <p class="fix"><b>Fix:</b> rotate all four. Strip the token commit before pushing. Read credentials from env or Secrets Manager with no fallback. Use SSH or a credential helper for the infra remote.</p></article>
+
+      <article class="f crit"><div class="id">C2<small>Critical</small></div><h3>Anyone can skip the free-trip limit</h3>
+        <p><code>POST /trips</code> trusts <code>entitlement_source: "paid"</code> or <code>"promo"</code> from the request body and skips the free-trip check. Nothing verifies a payment, so any signed-in user can create unlimited trips.</p>
+        <p class="where">tour-agent/services/trips/handler/main.go:271</p>
+        <p class="fix"><b>Fix:</b> accept only <code>free</code> from clients now. Later, read entitlement from a record written by a verified Stripe webhook.</p></article>
+
+      <article class="f crit"><div class="id">C3<small>Critical</small></div><h3>Production runs on one home-lab machine</h3>
+        <p>Every read and write goes Lambda → NAT → Cloudflare → home-lab Docker → Postgres. One machine and one residential connection, with no replica and no documented backup or restore.</p>
+        <p class="fix"><b>Fix:</b> automated off-box <code>pg_dump</code>, an alarm on db-proxy <code>/health</code>, and a dated decision on moving to managed Postgres.</p></article>
+
+      <article class="f crit"><div class="id">C4<small>Critical</small></div><h3>AI trip planning has no production path</h3>
+        <p><code>ai_gateway_url</code> is empty, so ai-proxy has nowhere to forward. The deployed Bedrock Agent is called by nothing. The tour-planner-ai runtime isn't deployed, and its tools still call <code>http://localhost:8001</code>.</p>
+        <p class="where">terraform.tfvars · tour-planner-ai/tourplannerai-api/src/agents/tools.py:7</p>
+        <p class="fix"><b>Fix:</b> pick one runtime (AgentCore or classic Bedrock Agent), deploy it, and point the tools at real tour-agent endpoints.</p></article>
+
+      <article class="f crit"><div class="id">C5<small>Critical</small></div><h3>No excursion, inventory or booking service</h3>
+        <p>tour-agent is meant to be the system of record for the catalogue and bookings, but no service implements them. <code>/v1/excursions</code>, <code>/v1/destinations</code> and <code>/v1/bookings</code> have no integration. Commerce checkout calls a <code>/bookings</code> endpoint that doesn't exist. findmytour.ai shows mock tours and saves "bookings" in browser localStorage.</p>
+        <p class="where">tour-agent/services/ · find-my-tour-ui/src/api/tours.js</p>
+        <p class="fix"><b>Fix:</b> build a minimal catalogue and booking API, seeded from <code>hal_destination.sql</code> and the Caribbean excursion seed already in the repo.</p></article>
+
+      <article class="f high"><div class="id">H1<small>High</small></div><h3>Two API Gateways that have drifted apart</h3>
+        <p>findmytour.ai defaults to <code>lyjuidar2e</code>; exploreragents.com defaults to <code>5dny4g2ebl</code>. Terraform changes never reach the legacy site.</p>
+        <p class="fix"><b>Fix:</b> set <code>API_ORIGIN</code> on both Pages projects to <code>lyjuidar2e</code>, then retire <code>5dny4g2ebl</code>.</p></article>
+
+      <article class="f high"><div class="id">H2<small>High</small></div><h3>tour-commerce can't be reached</h3>
+        <p>No Terraform module deploys it. The commerce CDK stack still points at a missing <code>schema-deployer-lambda</code> asset. Stripe payments never update trip entitlement.</p>
+        <p class="where">tour-agent-infra/infrastructure/commerce/lib/stacks/commerce-database-stack.ts:62</p>
+        <p class="fix"><b>Fix:</b> deploy payments first, and write the entitlement record from <code>payment_intent.succeeded</code>. This closes C2 properly.</p></article>
+
+      <article class="f high"><div class="id">H3<small>High</small></div><h3>One key opens the whole database API</h3>
+        <p>A single shared key unlocks about 150 db-proxy endpoints across auth, trips, policy, cart, checkout, orders, payments and AI. Owner IDs come from the request body. The service is reachable from the internet through the tunnel.</p>
+        <p class="fix"><b>Fix:</b> one key per calling service, scoped to its own path prefix, plus Cloudflare Access in front of the tunnel.</p></article>
+
+      <article class="f high"><div class="id">H4<small>High</small></div><h3>No alarm would fire during an outage</h3>
+        <p>The two existing alarms watch <code>AWS/RDS</code> metrics with no dimensions and no actions. Nothing watches Lambda errors, API 5xx or db-proxy health.</p>
+        <p class="fix"><b>Fix:</b> Lambda error and throttle, API GW 5xx and latency, and a synthetic <code>/health</code> check, sent to SNS and then email or Slack.</p></article>
+
+      <article class="f high"><div class="id">H5<small>High</small></div><h3>Almost no tests and no CI</h3>
+        <p>auth, trips, policy, ai-proxy and all five commerce services have no tests. db-proxy has 2 test files, tour-planner-ai 1, tour-planner-ui 1 Playwright spec, find-my-tour-ui none. The only workflow is a Datadog synthetic check.</p>
+        <p class="fix"><b>Fix:</b> start with entitlement, db-proxy queries and the payments webhook. Add a build-and-test job per repo.</p></article>
+
+      <article class="f high"><div class="id">H6<small>High</small></div><h3>The monorepo can't be cloned</h3>
+        <p>Workspaces are registered as submodule links, but there's no <code>.gitmodules</code>. The root's <code>origin</code> points at <code>tour-commerce.git</code>. The root tracks junk files left by shell mistakes, and one deleted file's name contains the DB password.</p>
+        <p class="fix"><b>Fix:</b> add <code>.gitmodules</code>, give the root its own remote, delete the junk, and scrub the password filename from history.</p></article>
+
+      <article class="f med"><div class="id">M1<small>Medium</small></div><h3>AI outputs aren't saved</h3><p>Repositories for <code>ai_runs</code>, the redaction vault and webhooks exist, but no agent imports them. Prompt, model and agent versions aren't recorded, which the README guardrails require.</p></article>
+      <article class="f med"><div class="id">M2<small>Medium</small></div><h3>Three agents are still stubs</h3><p>The excursion, restaurant and sharing agents are about 40 lines each. The MCP Lambda implements one tool.</p></article>
+      <article class="f med"><div class="id">M3<small>Medium</small></div><h3>Inventory locking exists only on paper</h3><p>Redis locking is designed in CDK but not deployed or used. Once bookings exist, a Postgres row or advisory lock is enough at current scale.</p></article>
+      <article class="f med"><div class="id">M4<small>Medium</small></div><h3>tour-planner-ui gaps from July remain</h3><p>Mock purchase flow on <code>/excursions</code> and the catch-all route. No trip dashboard, AI chat or admin screens.</p></article>
+      <article class="f med"><div class="id">M5<small>Medium</small></div><h3>find-my-tour-ui housekeeping</h3><p>Unused <code>@supabase/supabase-js</code> dependency, no typecheck in CI, no tests.</p></article>
+      <article class="f med"><div class="id">M6<small>Medium</small></div><h3>Deployed CMS differs from its source</h3><p>The CMS duplicates the tour-agent domain in 24 content types but only serves contact inquiries, and the <code>contact-inquiry</code> type the live site uses isn't in the repo.</p></article>
+      <article class="f med"><div class="id">M7<small>Medium</small></div><h3>Wrangler version isn't pinned</h3><p>Neither frontend pins wrangler. Deploys rely on remembering <code>npx wrangler@3</code>, because the host runs Node 20.</p></article>
+      <article class="f med"><div class="id">M8<small>Medium</small></div><h3>NAT gateway may be unnecessary</h3><p>All Lambda traffic to Cloudflare goes through one NAT gateway (about $32 a month plus data). Lambdas that only call db-proxy don't need to be in the VPC.</p></article>
+
+      <article class="f doc"><div class="id">D1<small>Doc drift</small></div><h3>CLAUDE.md describes the old system</h3><p>It still says <code>DATABASE_URL</code>, two Aurora clusters and 4 migrations, omits db-proxy, logout and find-my-tour-ui, and gives an old path for commerce migrations.</p></article>
+      <article class="f doc"><div class="id">D2<small>Doc drift</small></div><h3>The root docs site doesn't build</h3><p>The root <code>Dockerfile</code> copies <code>generate.py</code>, which is gone, and skips <code>find-my-tour-ui</code> and <code>tour-agent-infra</code>.</p></article>
+      <article class="f doc"><div class="id">D3<small>Doc drift</small></div><h3>Atlas and UX proposal were never committed</h3><p><code>*.html</code> was gitignored, so the "Add architecture atlas" commit had no atlas. Fixed in <code>.gitignore</code>.</p></article>
+      <article class="f doc"><div class="id">D4<small>Doc drift</small></div><h3>Stale reports in tour-agent</h3><p><code>TASK3_PROGRESS.md</code>, <code>VALIDATION_REPORT.md</code>, <code>RENAME_SUMMARY.md</code> and business docs under <code>tour-agent/docs/</code> duplicate this repo.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="recheck">
+  <div class="wrap">
+    <span class="eyebrow">Against the July dossier</span>
+    <h2>July gaps, re-checked</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>July gap</th><th>Status</th><th>Now</th></tr></thead>
+        <tbody>
+          <tr><td>Commerce schema-deployer asset missing</td><td><span class="pill open">Open</span></td><td>Stack moved to tour-agent-infra; asset still missing.</td></tr>
+          <tr><td>Zero automated tests</td><td><span class="pill open">Open</span></td><td>3 test files across the whole platform.</td></tr>
+          <tr><td>MCP tools call the mock API</td><td><span class="pill open">Open</span></td><td>Unchanged.</td></tr>
+          <tr><td>3 stub agents</td><td><span class="pill open">Open</span></td><td>Unchanged.</td></tr>
+          <tr><td>No dashboard, AI chat or admin UI</td><td><span class="pill open">Open</span></td><td>find-my-tour-ui has an AI planner page, backed by mock data.</td></tr>
+          <tr><td>Purchase flow is a mock</td><td><span class="pill open">Open</span></td><td>Mock in both frontends.</td></tr>
+          <tr><td>Monitoring is log groups only</td><td><span class="pill open">Worse</span></td><td>Two alarms now exist; they watch a nonexistent RDS and notify no one.</td></tr>
+          <tr><td>Stripe secret placeholder</td><td><span class="pill part">Moot</span></td><td>Commerce isn't deployed.</td></tr>
+          <tr><td>CMS unwired and untracked</td><td><span class="pill part">Partly fixed</span></td><td>Tracked, deployed, used for the contact form.</td></tr>
+          <tr><td>No UI CI/CD</td><td><span class="pill open">Open</span></td><td>Both frontends deploy by hand.</td></tr>
+          <tr><td>Trips/policy on a dead gateway</td><td><span class="pill part">Replaced</span></td><td>Fixed by the same-origin proxy; replaced by the two-gateway split (H1).</td></tr>
+          <tr><td>Stale tour-agent/terraform spike</td><td><span class="pill fixed">Fixed</span></td><td>Removed; Terraform lives in tour-agent-infra.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="plan">
+  <div class="wrap">
+    <span class="eyebrow">Sequence</span>
+    <h2>Recommended plan</h2>
+    <p class="intro">Ordered so each phase unblocks the next. Phase 0 items are each a day or less.</p>
+    <div class="phases">
+      <div class="ph"><div class="bar"></div><span class="when">This week</span><h3>Security and correctness</h3>
+        <ol><li>Rotate leaked credentials; strip the token commit <span>C1</span></li><li>Accept only <code>free</code> from clients on <code>POST /trips</code> <span>C2</span></li><li>Off-box backup and a health alarm <span>C3 H4</span></li><li><code>.gitmodules</code>, root remote, update CLAUDE.md <span>H6 D1</span></li></ol></div>
+      <div class="ph"><div class="bar"></div><span class="when">2–4 weeks</span><h3>One real booking</h3>
+        <ol><li>Consolidate on gateway <code>lyjuidar2e</code> <span>H1</span></li><li>Catalogue and booking API; remove the findmytour.ai mock fallback <span>C5</span></li><li>Deploy payments; webhook writes entitlement <span>H2</span></li></ol></div>
+      <div class="ph"><div class="bar"></div><span class="when">4–6 weeks</span><h3>AI live</h3>
+        <ol><li>Deploy one AI runtime; set <code>ai_gateway_url</code> <span>C4</span></li><li>Real tools, saved AI runs, finished agents <span>M1 M2</span></li><li>Per-service db-proxy keys; Cloudflare Access <span>H3</span></li></ol></div>
+      <div class="ph"><div class="bar"></div><span class="when">Then</span><h3>Hardening</h3>
+        <ol><li>CI and tests on entitlement, booking, payments <span>H5</span></li><li>Decide the database's long-term home <span>C3</span></li><li>Decide CMS scope and whether to retire exploreragents.com <span>M6</span></li></ol></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">Source: <code>architecture/architecture-review-2026-10.md</code> in tour-agent-docs. Compiled by direct inspection of /opt/tour-planner on 18 Oct 2026.</div>
+</footer>
+
+<script>
+(function(){
+  var btns=document.querySelectorAll('.filters button');
+  var items=document.querySelectorAll('#list .f');
+  btns.forEach(function(b){
+    b.addEventListener('click',function(){
+      var f=b.getAttribute('data-f');
+      btns.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+      items.forEach(function(it){it.hidden=!(f==='all'||it.classList.contains(f));});
+    });
+  });
+})();
+</script>

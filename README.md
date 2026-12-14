@@ -6,21 +6,20 @@ This document is the working reference for system architecture, data flow, secur
 
 Docs are grouped into folders by business case:
 
-- `README.md` (this file) — architecture reference, stays at the root
-- `architecture-dossier.html` — authored architecture & delivery dossier (workspace completion survey, system map, gap analysis, roadmap, ops addendum); a standalone HTML source document, not a generated export
+- `README.md` (this file) — architecture guardrails, stays at the root
+- `architecture/architecture-review-2026-10.md` — **current** architecture, deployed footprint, ranked gap analysis and roadmap (Oct 2026); `architecture-review-2026-10.html` is the same review as a browsable page with severity filters
+- `architecture-dossier.html` — July 2026 architecture & delivery dossier (service internals still accurate; its gap analysis is superseded by the October review)
+- `design/tour-planner-atlas.html` — module and flow atlas
+- `upgrade/ux-proposal-port-day-simplified.html` — port-day UX proposal
+- `ui/` — frontend deploy notes (`Readme.md`) and the findmytour.ai Cloudflare guide
 - `business-model/` — `b2b-model.md`, `b2c-model.md`, `proactive-spend-controls-blueprint.md`
 - `fundraising/` — `executive-summary.md`, `investor-deck-outline.md`, `revenue-model-pitch.md`
 
+The HTML files listed above are authored sources and are tracked. Any other `*.html` is a generated export and is gitignored.
+
 ## Viewing These Docs
 
-`*.html` exports are generated on demand from the `*.md` sources (they are gitignored, not committed) and grouped on the index page to match the folder layout above. To render and serve them in a browser, run:
-
-```bash
-cd tour-agent-docs
-docker compose up --build
-```
-
-Then open `http://localhost:8088`. This builds a small container that renders all Markdown files to HTML (`generate.py`) and serves them with nginx. To just render the HTML files locally without serving them, run `python generate.py` from a virtualenv with `Markdown` installed (see `requirements.txt`) — it writes into this directory when `/output` doesn't exist.
+Open the Markdown files directly, or open the authored HTML files in a browser. The monorepo-wide docs site (root `Dockerfile` + `docker compose`, port 8088) is **currently broken**: its `generate.py` renderer is missing from the repo root. See the review's documentation drift section.
 
 ## Scope
 
@@ -35,10 +34,14 @@ This README governs:
 
 ## System Components
 
-- UI: `tour-planner-ui`
-- Core API services and DB access: `tour-agent/services`
+- UI: `find-my-tour-ui` (findmytour.ai, primary) and `tour-planner-ui` (exploreragents.com, legacy)
+- Core API services: `tour-agent/services` (auth, trips, policy, ai-proxy)
+- DB access layer: `tour-agent/services/db-proxy`, a typed REST service in front of Postgres. Every service, including commerce and AI, reaches the database through it, never with a direct connection.
 - Agentic AI gateway/runtime services: `tour-planner-ai/tourplannerai-api`
-- Primary schema baseline: `tour-agent-infra/infrastructure/database/migrations/V001__initial_schema.sql`
+- Commerce: `tour-commerce/services` (cart, checkout, orders, payments, ai-commerce; not yet deployed)
+- CMS: `tour-planner-cms` (Strapi; live use is limited to contact inquiries)
+- Live infrastructure: `tour-agent-infra/terraform` (Terraform, local state). The CDK under `tour-agent-infra/infrastructure` is design-only.
+- Schema migrations: `tour-agent-infra/infrastructure/database/migrations/` (V001–V006); commerce: `tour-agent-infra/infrastructure/commerce/database/migrations/`
 
 ## Authoritative Flow
 
@@ -66,6 +69,8 @@ This README governs:
 - **User/trip data** (bookings, preferences, itineraries): all reads/writes via `tour-agent/services` only (gateway-mediated).
 - Agentic Service assumes restricted IAM role with permissions scoped to agentic tables only.
 - Row-level security (RLS) enforces agent→trip ownership associations in agentic tables.
+
+> **Implementation status (Oct 2026):** this boundary is not yet enforced. Database access goes through `db-proxy` with a single shared API key, so the agentic runtime's credential can reach every domain (`/api/trips/*`, `/api/payments/*`, …), not just `/api/aiapp/*`. Per-service, per-prefix credentials are tracked as H3 in the [October review](architecture/architecture-review-2026-10.md).
 
 **Data Handling:**
 - AI layer receives IDs and tokenized values, not raw PII or PCI.
@@ -128,7 +133,7 @@ Services must persist these fields alongside immutable AI output records.
 - AI outputs are persisted as immutable records for legal/history usage.
 - No hard-delete path for immutable records.
 - Current retention policy for immutable records: 3 years.
-- Schema for AI-specific storage will be introduced incrementally beyond `V001__initial_schema.sql`.
+- AI-specific storage was introduced in V002 (`ai_runs`, outputs, callbacks, token vault) and is exposed through db-proxy `/api/aiapp/*`. The tour-planner-ai agents do not yet write to it.
 
 ## Shared Trip Ownership And Edit Rules
 
@@ -176,17 +181,18 @@ This applies to user-managed collaborative sections and to service-mediated AI o
 
 ## Database Roadmap Notes
 
-Current baseline file:
+Migrations in `tour-agent-infra/infrastructure/database/migrations/`:
 
-- `tour-agent-infra/infrastructure/database/migrations/V001__initial_schema.sql`
+| File | Adds |
+|---|---|
+| `V001_cms__initial_schema.sql` | Core schema: users, catalogue, bookings, payments, inventory, pricing |
+| `V002__agentic_ai_and_trip_collaboration.sql` | AI run registry, immutable outputs, callback/idempotency, token vault, trip collaboration sections with versions and soft delete, trip FSM tables |
+| `V003__cms_policy_and_rbac.sql` | 5-tier RBAC and the corporate policy engine |
+| `V004__system_prompts.sql` | Versioned system prompts and activation audit |
+| `V005__cms_allow_two_open_trips.sql` | Raises the open-trip cap to 2 |
+| `V006__cms_trip_entitlement_and_free_trip_limit.sql` | Trip `entitlement_source` (free/paid/promo) and the 2-free-trip lifetime cap |
 
-This baseline does not yet include AI-run tables. Future migrations should introduce entities for:
-
-- AI run registry
-- immutable AI outputs
-- callback/idempotency tracking
-- token vault mapping metadata
-- collaboration section versions and soft-delete state
+All the entities this section originally called for now exist in schema. What's missing is the application wiring (see the October review, M1). The physical database is a single Postgres (`explorerdb`). Trip tables are in schema `tourplanner`; commerce tables are on the default `search_path`.
 
 ## Implementation Principle
 
@@ -214,4 +220,5 @@ The currently implemented product behavior includes the following controls:
 Notes:
 
 - The Stripe pilot flow currently validates hosted checkout UX but does not yet complete backend webhook-driven entitlement activation.
+- **Known gap (Oct 2026):** `POST /trips` currently trusts a client-supplied `entitlement_source` of `paid` or `promo` and skips the free-trip cap. Until a webhook-written entitlement record exists, the service must accept only `free` from clients. Tracked as C2 in the [October review](architecture/architecture-review-2026-10.md).
 - Existing strategy and architecture rules in this document remain in effect unless superseded by migration-backed implementation changes.
