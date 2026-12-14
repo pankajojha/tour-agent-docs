@@ -1,26 +1,28 @@
-# Tour Planner - B2C Business Model
+# Tour Planner - Individual SaaS Model
 
 ## Executive Summary
 
-Tour Planner's B2C model is a consumer travel planning and booking platform focused on cruise passengers, vacation travelers, families, and small groups. The consumer product combines itinerary capture, excursion discovery, collaborative planning, checklist management, budget management, and AI-powered recommendations inside a single travel workspace. Travelers can enter trip information in free-form text or import it from txt or PDF documents so the platform can structure, enrich, and act on the trip data faster. The platform also delivers live schedule updates and increasingly relevant recommendations as departures, activities, and port days get closer. Collaboration now follows an owner-locked model at the category level: the trip owner's original flight, cruise, hotel, car, excursions, budget, and notes entries remain protected from collaborator edits, while the owner retains full write access to their own sections even after the trip has been shared. Shared travelers can add their own parallel contributions into the same itinerary payload. Product access is authenticated-only for trip planning and purchase flows. Each traveler may use up to 2 free trips over account lifetime, and may hold up to 2 open non-consumed trips concurrently. Every trip must have an end date set before it can leave draft status; flight, cruise, hotel, and car entries are also validated to fall within the trip's declared date window. Revenue is driven primarily by excursion commissions, consumer trip planning subscriptions, premium AI features, affiliate revenue, and sponsored placements.
+The Individual plan is Tour Planner's hosted SaaS offering for solo travelers and groups of friends and family. It is designed to bring trip intake, itinerary organization, excursion discovery, collaborative planning, checklists, budgets, and AI-powered recommendations into one travel workspace. A traveler can own a plan and invite companions to contribute while keeping ownership and contributor entries clear.
 
-Consumer trust is also a core part of the B2C model. The intended product posture is that raw PII, PCI, and other sensitive travel content are not sent directly to the AI backend. Instead, copied itinerary text and uploaded travel documents are intended to be sanitized and reduced to privacy-safe planning context before AI-based structuring, summarization, or recommendation workflows run.
+An owner may share an itinerary they own or created with friends and family and may share its details as a PDF snapshot. Sharing does not transfer ownership, and a PDF does not grant access to edit the live itinerary. Secure collaborator permissions and PDF export are planned and have not been verified end to end.
 
-### Relationship to the Overall Platform
+Individual users may sign up to the hosted SaaS service using supported individual authentication options, including social signup. Social signup is not available for Corporate plans.
 
-The B2C business is the self-serve demand engine for the overall Tour Planner platform. It brings travelers into the ecosystem through direct trip planning, booking, and sharing. The B2B business extends the same core platform into managed travel use cases where coordinators, agencies, and enterprise operators organize trips on behalf of larger groups. In practice:
+Corporate plans are a separate offering for company-managed travel. They are intended to support installation on the company's own platform or an independent SaaS service connected to the company's MCP servers and authentication mechanism. Custom SSO integrations with the company's existing services are planned. Corporate users authenticate through the applicable company identity mechanism, not individual social signup.
 
-- **B2C** drives traveler acquisition, excursion demand, and viral growth through itinerary sharing.
-- **B2B** monetizes operational coordination, governance, and managed group workflows.
-- Both models share the same product foundation: trip intake, itinerary management, AI planning, budget tools, and booking infrastructure.
+Market sizing, pricing, and revenue figures in this document are planning assumptions, not validated forecasts or proof of implemented billing entitlements.
 
 ---
+
+## Relationship to Corporate Plans
+
+The Individual plan serves solo travelers and friends and family groups using Tour Planner's hosted SaaS. Corporate plans serve organizations that manage employee travel and may use a company-installed platform or an independent SaaS service integrated with company MCP and identity systems. The plans have separate enrollment and identity rules. Corporate itinerary access and PDF sharing are restricted to the owning organization; outsiders cannot modify the live itinerary.
 
 ## Platform Overview
 
 ### Core Capabilities
 
-The B2C product combines several consumer-facing features:
+The Individual plan brings together features for personal travel and shared trips with friends and family:
 
 - **Shore Excursion Marketplace** - Curated excursion discovery and booking
 - **Trip Intake Engine** - Structured collection of flight, cruise, hotel, and car details
@@ -42,7 +44,7 @@ The B2C product combines several consumer-facing features:
 
 ### Privacy, Compliance, and AI Guardrails
 
-For the B2C product, trust is directly tied to conversion, repeat usage, and sharing behavior. Consumers need to believe that the platform can help organize trips without turning raw personal or payment details into generic AI prompt material. The product direction therefore centers on several privacy and AI guardrail principles:
+For the Individual plan, trust is tied to repeat use and sharing. Travelers and their companions need confidence that the platform can help organize trips without turning raw personal or payment details into generic AI prompt material. The product direction therefore centers on several privacy and AI guardrail principles:
 
 - Raw personal data such as names, email addresses, phone numbers, passport details, and other direct identifiers are intended to stay out of general AI prompts.
 - Payment card data, billing details, and PCI-sensitive information are intended to remain outside the AI layer entirely.
@@ -50,7 +52,7 @@ For the B2C product, trust is directly tied to conversion, repeat usage, and sha
 - The AI layer is intended to operate on privacy-safe itinerary structure, timing, destination context, generalized booking metadata, and other minimum-necessary travel facts.
 - Sensitive transactional and identity-heavy workflows remain in controlled product and platform paths rather than being delegated to open-ended AI processing.
 
-This privacy posture supports consumer confidence while also creating a cleaner compliance story as the platform matures. It aligns with privacy-by-design thinking, GDPR-conscious handling of personal data, and ISO 27001-style control expectations for the broader operating environment.
+This privacy posture supports traveler confidence while also creating a cleaner compliance story as the platform matures. It aligns with privacy-by-design thinking, GDPR-conscious handling of personal data, and ISO 27001-style control expectations for the broader operating environment.
 
 Planned production guardrails for the AI agent solution include:
 
@@ -66,7 +68,7 @@ Planned production guardrails for the AI agent solution include:
 1. **Cruise Passengers** - Primary market for port-day planning and excursion booking
 2. **Vacation Travelers** - Multi-destination leisure travelers
 3. **Families and Friends** - Small groups coordinating shared itineraries
-4. **Celebration Travel Groups** - Reunions, destination birthdays, and weddings on the consumer side
+4. **Celebration Travel Groups** - Reunions, destination birthdays, weddings, and other trips with friends and family
 
 ---
 
@@ -326,7 +328,7 @@ This model encourages viral adoption (users invite friends via shareable links) 
 - Free users upgrade to Pro ($8–$15) to unlock full sharing capabilities
 - Group sharing creates natural upgrade path: 4+ collaborators → Group Planner tier ($25–$50)
 
-**Consumer Group Sharing:**
+**Friends and Family Group Sharing:**
 - Trip organizer creates master itinerary for family or friend group
 - Shares with invited travelers who can comment, vote, or edit
 - Shared planning increases engagement and drives group-tier upgrades
@@ -423,14 +425,14 @@ Assume average customer books 3 trips/year:
 
 ### Roll-Up Assumptions for Combined Company Model
 
-The B2C forecast is intended to roll into a combined company model alongside the B2B forecast. To keep the roll-up defensible, these assumptions should be applied consistently:
+The Individual-plan forecast may be combined with the Corporate-plan forecast. To keep the roll-up defensible, these assumptions should be applied consistently:
 
-- **B2C revenue includes only self-serve consumer revenue** from direct travelers and leisure groups.
-- **B2B-managed bookings are excluded from B2C totals** even if the underlying traveler uses the same itinerary or booking infrastructure.
+- **Individual-plan revenue includes self-service revenue** from solo travelers, friends, and family groups.
+- **Corporate-managed bookings are excluded from Individual-plan totals** even if the underlying traveler uses the same itinerary or booking infrastructure.
 - **Vendor SaaS revenue should be assigned once** in the combined model based on the primary commercial owner of the account.
 - **Shared product infrastructure costs are not allocated here**; they should be modeled centrally in the consolidated operating model.
-- **Consumer GMV should remain separate from B2B managed traveler volume** so marketplace scale is visible without double counting.
-- **Cross-segment conversion should be tracked as a pipeline effect, not duplicated as revenue**. For example, a traveler acquired through B2C who later joins a B2B-managed event should count once in revenue and separately in attribution.
+- **Individual-plan GMV should remain separate from Corporate managed traveler volume** so marketplace scale is visible without double counting.
+- **Cross-plan conversion should be tracked as a pipeline effect, not duplicated as revenue**. For example, an Individual-plan traveler who later joins a Corporate-managed event should count once in revenue and separately in attribution.
 
 ---
 
@@ -530,7 +532,7 @@ The B2C forecast is intended to roll into a combined company model alongside the
 | **AI-Powered Planning** | ✅ AgentCore agents | Limited (basic chatbots) |
 | **Real-Time Collaboration** | ✅ Live shared editing | ❌ Async only |
 | **Shareable Itineraries** | ✅ Friends and family collaboration | ❌ Basic sharing only |
-| **Role-Based Access Control** | ✅ Consumer-friendly permissions | ❌ Limited or none |
+| **Role-Based Access Control** | ✅ Permissions for individuals, friends, and family groups | ❌ Limited or none |
 | **Budget Management** | ✅ Real-time optimization | ❌ Manual tracking |
 | **Cruise Optimization** | ✅ Port timing, ship sync | ❌ Generic travel |
 | **Group Functionality** | ✅ Purpose-built with voting | ❌ Add-on feature |

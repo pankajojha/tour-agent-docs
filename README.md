@@ -12,7 +12,7 @@ Docs are grouped into folders by business case:
 - `design/tour-planner-atlas.html` — module and flow atlas
 - `upgrade/ux-proposal-port-day-simplified.html` — port-day UX proposal
 - `ui/` — frontend deploy notes (`Readme.md`) and the findmytour.ai Cloudflare guide
-- `business-model/` — `b2b-model.md`, `b2c-model.md`, `proactive-spend-controls-blueprint.md`
+- `business-model/` — `Corporate-Model.md`, `SaaS-Model.md`, `Corporate-Business-Rules-and-Constraints.md`, `Corporate-Implementation-Inventory.md`, `proactive-spend-controls-blueprint.md`
 - `fundraising/` — `executive-summary.md`, `investor-deck-outline.md`, `revenue-model-pitch.md`
 
 The HTML files listed above are authored sources and are tracked. Any other `*.html` is a generated export and is gitignored.
